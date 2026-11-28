@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: conectaobra-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-conectaobra}
+      POSTGRES_USER: ${POSTGRES_USER:-conectaobra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-conectaobra_dev}
+    ports:
+      - "5432:5432"
+    volumes:
+      - conectaobra_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-conectaobra} -d ${POSTGRES_DB:-conectaobra}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  conectaobra_data:

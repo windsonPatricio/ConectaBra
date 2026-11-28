@@ -1,0 +1,21 @@
+package br.com.conectaobra.domain.enums;
+
+public enum TipoNotificacao {
+
+    NOVA_SOLICITACAO,
+
+    SOLICITACAO_ACEITA,
+
+    SOLICITACAO_RECUSADA,
+
+    NEGOCIACAO_INICIADA,
+
+    EXECUCAO_INICIADA,
+
+    SERVICO_FINALIZADO,
+
+    CONCLUSAO_CONFIRMADA,
+
+    SOLICITACAO_CANCELADA
+
+}
