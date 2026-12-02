@@ -33,4 +33,9 @@ public interface AvaliacaoRepository
     Double calcularMediaPorProfissional(
             @Param("profissionalId") UUID profissionalId
     );
+
+    Page<Avaliacao> findByVisivel(
+        Boolean visivel,
+        Pageable pageable
+    );
 }

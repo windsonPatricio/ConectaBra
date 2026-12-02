@@ -52,6 +52,18 @@ public class AdminProfissionalService {
                 .toList();
     }
 
+
+    // LISTAR TODOS OS PROFISSIONAIS
+    public List<AdminProfissionalResponse> listarTodos() {
+
+        return perfilRepository
+                .findAll()
+                .stream()
+                .map(this::converter)
+                .toList();
+    }
+
+
     // APROVAR, SUSPENDER OU REATIVAR PROFISSIONAL
     @Transactional
     public AdminProfissionalResponse alterarSituacao(

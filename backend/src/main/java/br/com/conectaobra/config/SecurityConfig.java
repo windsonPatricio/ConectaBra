@@ -138,7 +138,10 @@ public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration configuration = new CorsConfiguration();
 
     configuration.setAllowedOrigins(
-        List.of("http://localhost:7357")
+        List.of(
+            "http://localhost:7357",
+            "http://localhost:5173"
+        )
     );
 
     configuration.setAllowedMethods(

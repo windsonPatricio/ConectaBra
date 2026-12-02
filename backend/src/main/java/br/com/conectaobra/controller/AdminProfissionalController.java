@@ -40,6 +40,18 @@ public class AdminProfissionalController {
         );
     }
 
+
+    // LISTAR TODOS OS PROFISSIONAIS PARA CONSULTA ADMINISTRATIVA
+    @GetMapping("/todos")
+    public ResponseEntity<List<AdminProfissionalResponse>>
+                listarTodos() {
+
+        return ResponseEntity.ok(
+                service.listarTodos()
+        );
+    }
+
+
     // ALTERAR SITUAÇÃO DO PROFISSIONAL
     @PatchMapping("/{id}/situacao")
     public ResponseEntity<AdminProfissionalResponse>

@@ -246,6 +246,42 @@ public class SolicitacaoServicoService {
         return solicitacoes.map(this::converter);
     }
 
+
+@Transactional(readOnly = true)
+public Page<SolicitacaoResponse> listarTodasParaAdmin(
+        java.util.UUID administradorId,
+        StatusSolicitacao status,
+        Pageable pageable) {
+
+Usuario administrador = usuarioRepository.findById(administradorId)
+        .filter(usuario -> Boolean.TRUE.equals(usuario.getAtivo()))
+        .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Administrador não encontrado ou inativo."
+        ));
+
+if (administrador.getTipo() != TipoUsuario.ADMIN) {
+        throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "Acesso exclusivo para administradores."
+        );
+}
+
+Page<SolicitacaoServico> solicitacoes;
+
+if (status == null) {
+        solicitacoes = solicitacaoRepository.findAll(pageable);
+} else {
+        solicitacoes = solicitacaoRepository.findByStatus(
+                status,
+                pageable
+        );
+}
+
+return solicitacoes.map(this::converter);
+}
+
+
     @Transactional
     public SolicitacaoResponse atualizarStatus(
             java.util.UUID profissionalUsuarioId,
