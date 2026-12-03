@@ -108,11 +108,13 @@ public class SecurityConfig {
                     "/api/avaliacoes/profissional/**"
                 ).permitAll()
 
-                // Cadastro e login
+                // Cadastro, login e recuperação de senha
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/cadastro",
-                    "/api/auth/login"
+                    "/api/auth/login",
+                    "/api/auth/recuperacao-senha/solicitar",
+                    "/api/auth/recuperacao-senha/redefinir"
                 ).permitAll()
 
                 // Ambiente exclusivo do administrador

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../data/auth_service.dart';
 import '../../../core/network/api_client.dart';
 import '../../home/presentation/home_screen.dart';
+import 'esqueci_senha_screen.dart';
+
+import 'cadastro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -45,6 +48,8 @@ class _LoginScreenState extends State<LoginScreen> {
         senha: _senhaController.text,
       );
 
+      final usuario = await _authService.obterUsuarioAtual();
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -56,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => const HomeScreen(),
+          builder: (_) => HomeScreen(usuario: usuario),
         ),
       );
     } on ApiException catch (e) {
@@ -190,10 +195,29 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      height: 52,
-                      child: ElevatedButton(
+                   Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _carregando
+                          ? null
+                          : () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => EsqueciSenhaScreen(
+                                    emailInicial: _emailController.text.trim(),
+                                  ),
+                                ),
+                              );
+                            },
+                      child: const Text('Esqueci minha senha?'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  SizedBox(
+                    height: 52,
+                    child: ElevatedButton(
                         onPressed: _carregando ? null : _entrar,
                         child: _carregando
                             ? const SizedBox(
@@ -212,18 +236,30 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Ainda não tem uma conta?',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'O cadastro será disponibilizado em uma próxima etapa.',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.bodySmall,
-                    ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Ainda não tem uma conta?',
+                        textAlign: TextAlign.center,
+                        style: tema.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      TextButton(
+                        onPressed: _carregando
+                            ? null
+                            : () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const CadastroScreen(),
+                                  ),
+                                );
+                              },
+                        child: const Text(
+                          'CRIAR MINHA CONTA',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

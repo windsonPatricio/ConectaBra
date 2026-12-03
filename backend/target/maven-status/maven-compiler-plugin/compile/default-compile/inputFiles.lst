@@ -14,6 +14,7 @@ C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObr
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\controller\NotificacaoController.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\controller\ProfissionalPerfilController.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\controller\ProfissionalPublicoController.java
+C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\controller\RecuperacaoSenhaController.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\controller\SolicitacaoServicoController.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\AnexoSolicitacao.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\Avaliacao.java
@@ -25,6 +26,7 @@ C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObr
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\PerfilProfissional.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\ProfissionalCategoria.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\ProfissionalCategoriaId.java
+C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\RecuperacaoSenha.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\SolicitacaoServico.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\entity\Usuario.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\domain\enums\SituacaoProfissional.java
@@ -55,8 +57,10 @@ C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObr
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\PerfilProfissionalResponse.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\ProfissionalPublicoDetalheResponse.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\ProfissionalPublicoResponse.java
+C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\RedefinirSenhaRequest.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\ResumoAvaliacoesResponse.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\SolicitacaoResponse.java
+C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\SolicitarRecuperacaoSenhaRequest.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\StatusAvaliacaoResponse.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\dto\UsuarioResponse.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\exception\ApiExceptionHandler.java
@@ -71,6 +75,7 @@ C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObr
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\repository\NotificacaoRepository.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\repository\PerfilProfissionalRepository.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\repository\ProfissionalCategoriaRepository.java
+C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\repository\RecuperacaoSenhaRepository.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\repository\SolicitacaoServicoRepository.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\repository\UsuarioRepository.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\AdminAvaliacaoService.java
@@ -79,8 +84,10 @@ C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObr
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\AuthService.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\AvaliacaoService.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\CategoriaServicoService.java
+C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\EmailService.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\FotoPerfilStorageService.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\NotificacaoService.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\ProfissionalPerfilService.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\ProfissionalPublicoService.java
+C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\RecuperacaoSenhaService.java
 C:\Users\Gemeos\Documents\TCC\ConectaObra_Estrutura_Inicial projeto 2\ConectaObra\backend\src\main\java\br\com\conectaobra\service\SolicitacaoServicoService.java

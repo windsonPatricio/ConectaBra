@@ -2,14 +2,22 @@ import 'package:flutter/material.dart';
 
 import '../../profissionais/presentation/perfil_profissional_screen.dart';
 import '../../profissionais/presentation/busca_profissionais_screen.dart';
+import '../../auth/data/auth_service.dart';
+import '../../auth/presentation/login_screen.dart';
 
+import '../../auth/domain/usuario_autenticado.dart';
 import '../../solicitacoes/presentation/minhas_solicitacoes_screen.dart';
 
 import '../../notificacoes/data/notificacoes_service.dart';
 import '../../notificacoes/presentation/notificacoes_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    required this.usuario,
+  });
+
+  final UsuarioAutenticado usuario;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -20,7 +28,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   final NotificacoesService _notificacoesService =
       NotificacoesService();
-
+  final AuthService _authService = AuthService();
   int _naoLidas = 0;
   bool _atualizandoContagem = false;
 
@@ -37,6 +45,9 @@ class _HomeScreenState extends State<HomeScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _notificacoesService.close();
+
+    _notificacoesService.close();
+    _authService.close();
 
     super.dispose();
   }
@@ -68,6 +79,54 @@ class _HomeScreenState extends State<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _atualizarContagem();
+    }
+  }
+
+  Future<void> _sair() async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sair da conta'),
+        content: const Text(
+          'Tem certeza de que deseja encerrar sua sessão?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sair'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmar != true) return;
+
+    try {
+      await _authService.logout();
+
+      if (!mounted) return;
+
+      Navigator.of(context).pushAndRemoveUntil<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => const LoginScreen(),
+        ),
+        (route) => false,
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível encerrar a sessão. Tente novamente.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -114,60 +173,92 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ),
           ),
+          IconButton(
+            tooltip: 'Sair da conta',
+            onPressed: _sair,
+            icon: const Icon(
+              Icons.logout_outlined,
+              size: 25,
+            ),
+          ),
           const SizedBox(width: 8),
         ],
       ),
-
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'Encontre profissionais para sua obra',
+            widget.usuario.tipo == 'PROFISSIONAL'
+                ? 'Olá, ${widget.usuario.nome}!'
+                : widget.usuario.tipo == 'CLIENTE'
+                    ? 'Encontre profissionais para sua obra'
+                    : 'Bem-vindo ao ConectaObra',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
 
           const SizedBox(height: 8),
 
           Text(
-            'Construção, reformas e manutenção em um só lugar.',
+            widget.usuario.tipo == 'PROFISSIONAL'
+                ? 'Gerencie suas informações e acompanhe sua atuação profissional.'
+                : widget.usuario.tipo == 'CLIENTE'
+                    ? 'Construção, reformas e manutenção em um só lugar.'
+                    : 'Sua conta está identificada como administrativa.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
 
           const SizedBox(height: 24),
 
-          const TextField(
-            decoration: InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              hintText: 'Qual serviço você procura?',
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Buscar profissionais.
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.construction),
-              title: const Text('Buscar profissionais'),
-              subtitle: const Text(
-                'Encontre por categoria e localização.',
+          if (widget.usuario.tipo == 'CLIENTE') ...[
+            const TextField(
+              decoration: InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Qual serviço você procura?',
               ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                _abrirTela(
-                  const BuscaProfissionaisScreen(),
-                );
-              },
             ),
-          ),
 
-          // Minhas solicitações.
-          Card(
+            const SizedBox(height: 16),
+
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.construction),
+                title: const Text('Buscar profissionais'),
+                subtitle: const Text(
+                  'Encontre por categoria e localização.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  _abrirTela(
+                    const BuscaProfissionaisScreen(),
+                  );
+                },
+              ),
+            ),
+
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.assignment_outlined),
+                title: const Text('Minhas solicitações'),
+                subtitle: const Text(
+                  'Acompanhe os serviços solicitados.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  _abrirTela(
+                    const MinhasSolicitacoesScreen(),
+                  );
+                },
+              ),
+            ),
+          ],
+
+          if (widget.usuario.tipo == 'PROFISSIONAL') ...[
+            Card(
             child: ListTile(
               leading: const Icon(Icons.assignment_outlined),
-              title: const Text('Minhas solicitações'),
+              title: const Text('Solicitações recebidas'),
               subtitle: const Text(
-                'Acompanhe os serviços solicitados.',
+                'Acompanhe os pedidos de serviço enviados pelos clientes.',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -178,15 +269,13 @@ class _HomeScreenState extends State<HomeScreen>
             ),
           ),
 
-          const SizedBox(height: 8),
-
           // Perfil profissional.
           Card(
             child: ListTile(
               leading: const Icon(Icons.account_circle_outlined),
               title: const Text('Meu perfil profissional'),
               subtitle: const Text(
-                'Consulte seus dados e especialidades.',
+                'Consulte seus dados, especialidades e situação da aprovação.',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
@@ -196,6 +285,18 @@ class _HomeScreenState extends State<HomeScreen>
               },
             ),
           ),
+        ],
+          
+          if (widget.usuario.tipo == 'ADMIN')
+            const Card(
+              child: ListTile(
+                leading: Icon(Icons.admin_panel_settings_outlined),
+                title: Text('Conta administrativa'),
+                subtitle: Text(
+                  'Utilize o painel web para administrar a plataforma.',
+                ),
+              ),
+            ),
 
           const SizedBox(height: 24),
 
@@ -205,8 +306,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
 
           const Text(
-            'Acompanhe profissionais, solicitações, avaliações '
-            'e atualizações dos seus serviços.',
+            'Conectando pessoas, profissionais e oportunidades.',
           ),
         ],
       ),

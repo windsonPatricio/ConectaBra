@@ -7,11 +7,13 @@ br\com\conectaobra\dto\AdminProfissionalResponse.class
 br\com\conectaobra\repository\SolicitacaoServicoRepository.class
 br\com\conectaobra\controller\CategoriaServicoController.class
 br\com\conectaobra\dto\CriarAvaliacaoRequest.class
+br\com\conectaobra\controller\RecuperacaoSenhaController.class
 br\com\conectaobra\dto\HistoricoModeracaoAvaliacaoResponse.class
 br\com\conectaobra\controller\ProfissionalPerfilController.class
 br\com\conectaobra\service\CategoriaServicoService.class
 br\com\conectaobra\dto\AnexoSolicitacaoResponse.class
 br\com\conectaobra\repository\AnexoSolicitacaoRepository.class
+br\com\conectaobra\service\RecuperacaoSenhaService.class
 br\com\conectaobra\domain\enums\SituacaoProfissional.class
 br\com\conectaobra\repository\HistoricoSolicitacaoRepository.class
 br\com\conectaobra\exception\ApiExceptionHandler.class
@@ -41,6 +43,7 @@ br\com\conectaobra\dto\CadastroRequest.class
 br\com\conectaobra\dto\ProfissionalPublicoDetalheResponse.class
 br\com\conectaobra\dto\ResumoAvaliacoesResponse.class
 br\com\conectaobra\domain\entity\AnexoSolicitacao.class
+br\com\conectaobra\domain\entity\RecuperacaoSenha.class
 br\com\conectaobra\service\SolicitacaoServicoService$2.class
 br\com\conectaobra\domain\entity\HistoricoModeracaoAvaliacao.class
 br\com\conectaobra\repository\PerfilProfissionalRepository.class
@@ -51,8 +54,11 @@ br\com\conectaobra\dto\ModeracaoAvaliacaoRequest.class
 br\com\conectaobra\repository\UsuarioRepository.class
 br\com\conectaobra\controller\FotoPerfilController.class
 br\com\conectaobra\repository\ProfissionalCategoriaRepository.class
+br\com\conectaobra\dto\RedefinirSenhaRequest.class
 br\com\conectaobra\config\JwtConfig.class
+br\com\conectaobra\service\EmailService.class
 br\com\conectaobra\repository\CategoriaServicoRepository.class
+br\com\conectaobra\repository\RecuperacaoSenhaRepository.class
 br\com\conectaobra\controller\AdminProfissionalController.class
 br\com\conectaobra\exception\EmailJaCadastradoException.class
 br\com\conectaobra\domain\entity\Avaliacao.class
@@ -81,6 +87,7 @@ br\com\conectaobra\service\AdminAvaliacaoService.class
 br\com\conectaobra\dto\SolicitacaoResponse.class
 br\com\conectaobra\config\UploadResourceConfig.class
 br\com\conectaobra\config\AdminBootstrapRunner.class
+br\com\conectaobra\dto\SolicitarRecuperacaoSenhaRequest.class
 br\com\conectaobra\service\ProfissionalPerfilService$1.class
 br\com\conectaobra\service\SolicitacaoServicoService$ArquivoAnexo.class
 br\com\conectaobra\controller\AvaliacaoController.class
