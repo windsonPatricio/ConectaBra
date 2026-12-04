@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: br.com.conectaobra.ConectaObraApplicationTests
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 69.63 s -- in br.com.conectaobra.ConectaObraApplicationTests
