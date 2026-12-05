@@ -1,306 +1,263 @@
-# ConectaObra — Documento de Requisitos e Arquitetura Inicial
+ConectaObra — Documento de Requisitos e Arquitetura
+Versão: 2.0
+Data: 04/12/2026
+Status: Documento atualizado conforme a implementação verificada
+Plataformas: Aplicativo Flutter e painel administrativo web
+Backend: Java 21, Spring Boot 3.5.5
+Banco de dados: PostgreSQL 16
+Produto: ConectaObra
+Esta revisão substitui a baseline inicial. O documento descreve o escopo efetivamente implementado e diferencia funcionalidades existentes, limites conhecidos e itens que permanecem fora do escopo desta versão.
 
-**Versão:** 1.0  
-**Data:** 07/11/2026  
-**Status:** Baseline inicial para validação  
-**Plataformas:** Android e iOS  
-**Segmento:** Construção, reformas e manutenção  
-**Nome do produto:** ConectaObra
+1. Visão do produto
+O ConectaObra é uma plataforma que aproxima clientes e profissionais que prestam serviços de construção, reforma e manutenção. A solução é composta por um aplicativo desenvolvido em Flutter, uma API REST em Spring Boot e um painel administrativo web desenvolvido com React e TypeScript.
 
-## 1. Visão do produto
+O cliente pode criar uma conta, pesquisar profissionais, consultar perfis e avaliações, registrar solicitações, acompanhar o andamento, anexar imagens, receber notificações, confirmar a conclusão do serviço e avaliar o profissional. O profissional pode cadastrar e atualizar seu perfil, informar especialidades, consultar solicitações recebidas e atualizar o andamento dos serviços. O administrador utiliza o painel web para acompanhar indicadores e administrar profissionais, solicitações e avaliações.
 
-O ConectaObra será um aplicativo mobile que conecta clientes a profissionais que prestam serviços de construção, reforma e manutenção. O cliente poderá criar uma conta, pesquisar profissionais por especialidade e localização, consultar o perfil e as avaliações, registrar uma solicitação, acompanhar seu andamento e avaliar o serviço após a conclusão. O profissional poderá divulgar seus serviços, receber solicitações e atualizar o status dos atendimentos.
-
-O pagamento será combinado e realizado diretamente entre cliente e profissional, fora do aplicativo. A comunicação comercial ocorrerá pelo WhatsApp, aberto pelo próprio aplicativo por meio de um link de contato. O ConectaObra manterá o registro da solicitação e de seus estados, mas não armazenará conversas do WhatsApp nem processará pagamentos na primeira versão.
-
-## 2. Objetivos e indicadores
-
-- Reduzir o esforço necessário para encontrar profissionais de construção, reforma e manutenção.
-- Dar visibilidade a especialidades, localização, portfólio e reputação dos profissionais.
-- Padronizar o registro e o acompanhamento de solicitações.
-- Criar um histórico verificável de serviços concluídos e avaliações.
-
-**Indicadores sugeridos:** cadastros concluídos; profissionais ativos; buscas realizadas; solicitações criadas; taxa de aceite; taxa de conclusão; percentual de solicitações avaliadas; média de avaliação; usuários recorrentes.
-
-## 3. Escopo
-
-### 3.1 Incluído no MVP
-
-1. Aplicativo Flutter para Android e iOS.
-2. Cadastro, login, recuperação de acesso e edição básica do perfil.
-3. Perfis distintos de cliente e profissional, além de perfil administrativo no backend.
-4. Cadastro profissional com descrição, especialidades, município/UF, WhatsApp e foto/portfólio básico.
-5. Catálogo de categorias e busca de profissionais por categoria e localização.
-6. Perfil público do profissional com informações, portfólio e avaliações.
-7. Criação de solicitação com categoria, descrição, local de atendimento e anexos fotográficos.
-8. Caixa de solicitações recebidas para o profissional e histórico para o cliente.
-9. Atualização controlada de status da solicitação.
-10. Abertura de conversa no WhatsApp por ação explícita do usuário.
-11. Avaliação de 1 a 5 estrelas e comentário após confirmação de conclusão.
-12. Administração básica para ativar/suspender profissionais, gerenciar categorias e moderar avaliações.
-
-### 3.2 Fora do MVP
-
-- Pagamento, cobrança, split, carteira ou retenção de valores dentro do aplicativo.
+A negociação comercial e o pagamento são realizados diretamente entre cliente e profissional, fora do ConectaObra. O contato pode ser iniciado pelo WhatsApp do profissional. A plataforma mantém o registro operacional da solicitação, mas não processa pagamentos nem armazena conversas do WhatsApp.
+2. Objetivos
+- Facilitar a descoberta de profissionais por especialidade e localização.
+- Dar visibilidade às informações profissionais e à reputação dos prestadores.
+- Registrar solicitações e acompanhar suas mudanças de estado.
+- Manter histórico das ações relevantes e notificações para os participantes.
+- Oferecer mecanismos administrativos de aprovação/suspensão de profissionais e moderação de avaliações.
+- Proteger dados de usuários e impedir acesso a solicitações e arquivos por pessoas não autorizadas.
+Indicadores que podem ser acompanhados pelo painel e pela base de dados incluem quantidade de usuários, profissionais por situação, solicitações por estado, avaliações e médias de avaliações. A interpretação de cada indicador deve respeitar os filtros e critérios implementados.
+3. Escopo
+3.1 Funcionalidades implementadas
+1. Cadastro público de clientes e profissionais, com proibição de criação pública de contas administrativas.
+2. Login por e-mail e senha, emissão de JWT e consulta do usuário autenticado.
+3. Recuperação de senha por código enviado por e-mail.
+4. Perfil profissional com descrição, WhatsApp, município/UF, foto e categorias de atuação.
+5. Aprovação, suspensão e reativação de perfis profissionais pelo administrador, com histórico de alterações.
+6. Consulta de categorias ativas e pesquisa pública de profissionais.
+7. Consulta de perfil público do profissional.
+8. Criação e acompanhamento de solicitações de serviço.
+9. Atualização de status com validação de transições e de titularidade.
+10. Cancelamento de solicitações conforme papel e estado, com motivo e registro de auditoria.
+11. Confirmação de conclusão pelo cliente.
+12. Upload, listagem e download protegido de anexos de solicitações.
+13. Notificações relacionadas aos eventos de solicitação.
+14. Avaliações de serviços concluídos, com nota, comentário opcional e prevenção de duplicidade.
+15. Exibição pública de avaliações visíveis, média e quantidade.
+16. Moderação administrativa de avaliações, com justificativa e histórico.
+17. Painel administrativo web com dashboard e módulos de profissionais, solicitações e avaliações.
+18. Testes automatizados no backend para regras principais dos serviços e inicialização do contexto.
+3.2 Limites e itens fora do escopo desta versão
+- Pagamentos, cobrança, split, carteira ou retenção de valores dentro da plataforma.
 - Chat próprio, chamadas de voz/vídeo ou armazenamento de conversas.
-- Orçamento automático, leilão de propostas ou precificação garantida.
 - Rastreamento GPS em tempo real.
-- Assinaturas, planos pagos, publicidade e comissões automatizadas.
-- Emissão de nota fiscal ou gestão financeira do profissional.
+- Orçamento automático, leilão de propostas ou precificação garantida.
+- Assinaturas, publicidade, comissões automatizadas ou emissão de notas fiscais.
 - Verificação documental automatizada ou integração com serviços externos de identidade.
+- CRUD administrativo de categorias, gestão genérica de contas de usuários e central de denúncias/suporte: não fazem parte dos módulos administrativos confirmados nesta versão.
+- Publicação nas lojas, infraestrutura de produção e operação em escala: dependem de preparação e validação próprias e não são afirmadas por este documento.
+4. Papéis e permissões
+Papel	Capacidades
+Visitante	Criar conta, entrar e utilizar as funcionalidades públicas de consulta. Não pode criar solicitações nem avaliações.
+Cliente	Consultar profissionais e categorias; criar e acompanhar suas solicitações; anexar arquivos às próprias solicitações; receber notificações; confirmar conclusão; avaliar solicitações próprias concluídas.
+Profissional	Manter o próprio perfil e especialidades; consultar solicitações recebidas; atualizar o andamento das solicitações destinadas a si; receber notificações.
+Administrador	Acessar os módulos administrativos de profissionais, solicitações e avaliações; alterar a situação de profissionais; consultar históricos; moderar avaliações.
 
-## 4. Papéis e permissões
 
-| Papel | Capacidades principais |
-|---|---|
-| Visitante | Ver apresentação e iniciar cadastro/login. Não solicita nem avalia. |
-| Cliente | Gerenciar perfil; pesquisar; consultar profissionais; criar e acompanhar suas solicitações; abrir WhatsApp; confirmar conclusão; avaliar serviços próprios concluídos. |
-| Profissional | Gerenciar perfil e especialidades; definir WhatsApp; consultar solicitações recebidas; aceitar/recusar; atualizar andamento; marcar serviço para confirmação de conclusão. |
-| Administrador | Gerenciar usuários, categorias, situação dos profissionais e moderação; consultar registros operacionais e histórico de status. |
+Cada conta possui um tipo principal: CLIENTE, PROFISSIONAL ou ADMIN. O cadastro público não permite criar ADMIN. A autorização é aplicada no backend, não apenas pela navegação das interfaces.
+5. Jornadas principais
+5.1 Cliente
+1. Criar conta ou autenticar-se.
+2. Consultar categorias e pesquisar profissionais disponíveis.
+3. Abrir o perfil público e consultar informações e avaliações.
+4. Criar solicitação informando profissional, categoria, descrição e local do serviço.
+5. Acompanhar o status, histórico e notificações.
+6. Quando necessário, anexar imagens à solicitação.
+7. Combinar condições comerciais diretamente com o profissional, inclusive por WhatsApp.
+8. Após o profissional informar que terminou, confirmar a conclusão.
+9. Avaliar o serviço concluído uma única vez.
+5.2 Profissional
+1. Criar conta profissional e obter perfil inicialmente pendente.
+2. Completar os dados profissionais, foto, localização, WhatsApp e categorias.
+3. Aguardar a aprovação administrativa para receber solicitações.
+4. Consultar solicitações recebidas.
+5. Aceitar ou recusar solicitação pendente.
+6. Atualizar o andamento conforme as transições permitidas.
+7. Informar que o serviço está aguardando confirmação do cliente.
+8. Receber notificação quando o cliente confirmar a conclusão.
+5.3 Administrador
+1. Autenticar-se com conta administrativa ativa.
+2. Consultar dashboard.
+3. Analisar profissionais pendentes e consultar todos os perfis.
+4. Aprovar, suspender ou reativar perfis profissionais, com registro de histórico.
+5. Consultar solicitações e seu andamento.
+6. Listar avaliações, filtrar por visibilidade, ocultar ou restaurar avaliações e consultar o histórico de moderação.
+6. Requisitos funcionais
+6.1 Conta e autenticação
+- RF-001 — Cadastro: o sistema deve permitir o cadastro público de clientes e profissionais com nome, e-mail, telefone, senha e tipo de conta.
+- RF-002 — Restrição de administrador: o cadastro público não deve permitir criação de usuários do tipo ADMIN.
+- RF-003 — Login: o sistema deve autenticar usuários por e-mail e senha e emitir token JWT.
+- RF-004 — Sessão: o sistema deve disponibilizar os dados do usuário autenticado por endpoint protegido.
+- RF-005 — Recuperação de senha: o sistema deve enviar código de recuperação por e-mail e permitir redefinição após validação do código.
+- RF-006 — Perfil profissional: o profissional deve poder consultar e editar o próprio perfil, incluindo descrição, WhatsApp, município/UF e categorias.
+- RF-007 — Foto profissional: o profissional deve poder enviar foto de perfil por endpoint multipart.
+6.2 Categorias e descoberta
+- RF-008 — Categorias: o sistema deve disponibilizar a consulta de categorias ativas.
+- RF-009 — Busca de profissionais: o sistema deve disponibilizar pesquisa pública de profissionais por filtros de categoria e localização, com paginação.
+- RF-010 — Perfil público: o sistema deve permitir consultar o perfil público de um profissional.
+- RF-011 — Situação profissional: perfis profissionais devem possuir situação PENDENTE, ATIVO ou SUSPENSO; somente profissionais ativos podem receber novas solicitações.
+6.3 Solicitações e acompanhamento
+- RF-012 — Criar solicitação: o cliente deve poder criar solicitação informando profissional, categoria, descrição e local do serviço.
+- RF-013 — Validar destinatário: a criação deve verificar se o profissional está ativo e oferece a categoria selecionada.
+- RF-014 — Recebidas: o profissional deve consultar as solicitações destinadas ao seu perfil.
+- RF-015 — Atualizar status: o profissional deve aceitar, recusar e atualizar o andamento conforme as transições permitidas.
+- RF-016 — Histórico: o sistema deve registrar o status anterior, status novo, ator, motivo e data dos eventos relevantes.
+- RF-017 — Detalhes: participantes autorizados e administradores devem consultar os detalhes da solicitação.
+- RF-018 — Cancelamento: cliente e profissional devem poder cancelar somente nos estados autorizados para cada papel, com motivo obrigatório.
+- RF-019 — Confirmação: o cliente proprietário deve confirmar conclusão somente quando a solicitação estiver aguardando confirmação.
+- RF-020 — Anexos: o cliente proprietário deve poder enviar anexos às próprias solicitações; participantes e administradores autorizados podem consultar e baixar os arquivos.
+6.4 Notificações
+- RF-021 — Notificações: o sistema deve criar notificações para eventos relevantes da solicitação.
+- RF-022 — Listagem: o usuário autenticado deve consultar suas notificações de forma paginada.
+- RF-023 — Não lidas: o usuário deve consultar a contagem de notificações não lidas.
+- RF-024 — Marcação de leitura: o usuário deve marcar uma notificação própria ou todas as suas notificações não lidas como lidas.
+6.5 Avaliações
+- RF-025 — Avaliar: o cliente proprietário deve avaliar solicitação concluída com nota de 1 a 5 e comentário opcional.
+- RF-026 — Unicidade: o sistema deve impedir mais de uma avaliação por solicitação.
+- RF-027 — Perfil público: o perfil do profissional deve exibir média, quantidade e avaliações visíveis.
+- RF-028 — Moderação: o administrador deve poder ocultar ou restaurar uma avaliação, informando justificativa.
+- RF-029 — Auditoria de moderação: cada alteração de visibilidade deve registrar administrador, visibilidade anterior e nova, motivo e data.
+6.6 Administração web
+- RF-030 — Dashboard: o painel web deve apresentar a área inicial administrativa.
+- RF-031 — Profissionais: o administrador deve consultar profissionais pendentes e todos os perfis, alterar situação e consultar histórico.
+- RF-032 — Solicitações: o administrador deve consultar solicitações e filtrar por status.
+- RF-033 — Avaliações: o administrador deve listar avaliações, filtrar pela visibilidade, moderar e consultar histórico.
+7. Regras de negócio
+- RN-001: o backend identifica o usuário autenticado pelo JWT; o cliente não deve poder escolher arbitrariamente o identificador de outro usuário para executar operações próprias.
+- RN-002: apenas contas ativas podem realizar operações protegidas que exigem conta ativa.
+- RN-003: um perfil profissional é criado inicialmente com situação PENDENTE.
+- RN-004: somente profissionais com conta ativa e perfil ATIVO podem receber solicitações.
+- RN-005: o profissional deve oferecer a categoria selecionada pelo cliente.
+- RN-006: toda solicitação nova inicia com status PENDENTE e registro inicial de histórico.
+- RN-007: transições de status são validadas no backend: PENDENTE → ACEITA ou RECUSADA; ACEITA → EM_NEGOCIACAO ou EM_EXECUCAO; EM_NEGOCIACAO → EM_EXECUCAO; EM_EXECUCAO → AGUARDANDO_CONFIRMACAO.
+- RN-008: somente o cliente proprietário pode confirmar conclusão, e apenas no estado AGUARDANDO_CONFIRMACAO. A confirmação altera o status para CONCLUIDA.
+- RN-009: cliente pode cancelar nos estados PENDENTE, ACEITA e EM_NEGOCIACAO; profissional pode cancelar nos estados ACEITA e EM_NEGOCIACAO.
+- RN-010: o cancelamento exige motivo não vazio, registra responsável e motivo, cria histórico e notifica a outra parte.
+- RN-011: somente o cliente proprietário pode anexar arquivos à solicitação.
+- RN-012: anexos aceitos são JPEG, PNG e WEBP, com tamanho máximo de 5 MB. O formato é identificado pelo conteúdo do arquivo, não apenas pelo nome ou MIME informado pelo cliente.
+- RN-013: arquivos são armazenados fora do banco relacional; downloads passam por verificação de autorização.
+- RN-014: somente solicitações CONCLUIDAS podem receber avaliação.
+- RN-015: cada solicitação pode ter no máximo uma avaliação. A regra é validada pelo serviço e pela restrição de unicidade no banco.
+- RN-016: a nota deve ser um número entre 1 e 5; comentário é opcional.
+- RN-017: apenas avaliações visíveis entram na listagem pública e no cálculo da média exibida.
+- RN-018: moderação exige administrador ativo e motivo válido. Não se permite registrar mudança para a mesma visibilidade.
+- RN-019: notificações são acessíveis apenas ao destinatário autenticado; a paginação não pode exceder 50 registros por página.
+- RN-020: o fluxo de recuperação utiliza código de seis dígitos, validade de dez minutos, máximo de cinco tentativas e intervalo de 60 segundos entre solicitações. O código é armazenado como hash e invalidado após uso.
+- RN-021: a negociação de preço e pagamento ocorre diretamente entre as partes, fora da plataforma.
+- RN-022: o WhatsApp é um serviço externo; mensagens e conversas não são controladas nem armazenadas pelo ConectaObra.
+8. Requisitos não funcionais
+- RNF-001 — Segurança de senha: senhas devem ser armazenadas por hash BCrypt, nunca em texto puro.
+- RNF-002 — Autenticação: a API utiliza JWT Bearer; o token de acesso atualmente configurado tem validade de 15 minutos.
+- RNF-003 — Autorização: cada operação deve validar identidade, papel e titularidade do recurso no backend.
+- RNF-004 — Proteção de arquivos: arquivos devem ser validados por tamanho e assinatura/formato e não devem ser acessíveis por caminho físico público.
+- RNF-005 — Segredos: credenciais SMTP, segredo JWT e demais segredos devem ser fornecidos por ambiente/configuração segura, sem serem versionados no repositório.
+- RNF-006 — Transporte: ambientes de produção devem utilizar HTTPS.
+- RNF-007 — Persistência: dados relacionais são armazenados em PostgreSQL 16, com migrations versionadas pelo Flyway e restrições de integridade.
+- RNF-008 — Datas: datas são armazenadas com fuso (TIMESTAMPTZ) e tratadas em UTC no backend.
+- RNF-009 — Usabilidade: as interfaces devem apresentar mensagens de validação, estados de carregamento e respostas claras para erros e listas vazias.
+- RNF-010 — Manutenibilidade: backend organizado em controllers, services, repositories, DTOs e entidades; mobile organizado por funcionalidades; painel web em React/TypeScript.
+- RNF-011 — Testabilidade: regras essenciais do backend devem possuir testes automatizados.
+- RNF-012 — Backup: antes da operação em produção, devem ser definidos e testados processos de backup e restauração do PostgreSQL e dos arquivos.
+- RNF-013 — Privacidade: coletar e expor apenas dados necessários à finalidade da funcionalidade, com atenção às obrigações da LGPD.
+9. Modelo conceitual de dados
+As entidades principais são Usuario, PerfilProfissional, CategoriaServico, ProfissionalCategoria, SolicitacaoServico, AnexoSolicitacao, Avaliacao, HistoricoSolicitacao, HistoricoSituacaoProfissional, Notificacao, HistoricoModeracaoAvaliacao e RecuperacaoSenha.
 
-Uma conta terá um tipo principal (CLIENTE, PROFISSIONAL ou ADMIN). A possibilidade de uma mesma conta atuar como cliente e profissional simultaneamente deverá ser decidida antes da implementação de autorização; para o MVP, recomenda-se manter um tipo principal e permitir suporte administrativo para alteração controlada.
-
-## 5. Jornada principal
-
-1. Usuário instala o ConectaObra, cria conta ou entra.
-2. Cliente escolhe categoria e informa município/UF ou usa filtros disponíveis.
-3. Aplicativo exibe profissionais ativos compatíveis com os filtros.
-4. Cliente consulta perfil, especialidades, portfólio e avaliações.
-5. Cliente cria solicitação para um profissional, descrevendo o trabalho e o local de atendimento.
-6. Profissional recebe a solicitação na área logada e aceita ou recusa.
-7. As partes podem abrir o WhatsApp para combinar detalhes, prazo e preço. O pagamento é feito fora do ConectaObra.
-8. Profissional atualiza a solicitação para EM_EXECUCAO e, ao finalizar, AGUARDANDO_CONFIRMACAO.
-9. Cliente confirma a conclusão. A solicitação passa a CONCLUIDA e a avaliação fica habilitada.
-10. Cliente envia uma única avaliação; a reputação é recalculada/exibida no perfil.
-
-## 6. Requisitos funcionais
-
-### 6.1 Conta e perfil
-
-- **RF-001 — Cadastro:** o sistema deve permitir criar conta com nome, e-mail, telefone e senha.
-- **RF-002 — Autenticação:** o sistema deve permitir login por e-mail e senha.
-- **RF-003 — Recuperação:** o sistema deve oferecer fluxo de recuperação de acesso por canal validado.
-- **RF-004 — Perfil do cliente:** o cliente deve visualizar e editar seus dados básicos e endereço preferencial.
-- **RF-005 — Perfil profissional:** o profissional deve cadastrar descrição, foto, município/UF, telefone WhatsApp e especialidades.
-- **RF-006 — Portfólio:** o profissional deve poder adicionar e remover imagens de trabalhos, sujeitas a regras de formato e tamanho.
-- **RF-007 — Situação profissional:** o sistema deve permitir ativar, suspender ou deixar pendente um perfil profissional.
-
-### 6.2 Pesquisa e descoberta
-
-- **RF-008 — Categorias:** o sistema deve listar categorias e especialidades de serviços.
-- **RF-009 — Busca:** o cliente deve pesquisar profissionais por categoria/especialidade e localização.
-- **RF-010 — Filtros:** a busca deve permitir filtros como nota mínima e, quando disponível, ordenação por relevância/avaliação.
-- **RF-011 — Perfil público:** o cliente deve consultar perfil, descrição, especialidades, portfólio, área de atendimento e avaliações de um profissional ativo.
-
-### 6.3 Solicitação e acompanhamento
-
-- **RF-012 — Criar solicitação:** o cliente deve enviar categoria, profissional escolhido, descrição, localização do serviço e anexos opcionais.
-- **RF-013 — Recebidas:** o profissional deve visualizar solicitações destinadas a ele.
-- **RF-014 — Aceitar/recusar:** o profissional deve aceitar ou recusar uma solicitação pendente e, em caso de recusa, informar motivo opcional.
-- **RF-015 — Atualizar andamento:** o profissional deve atualizar status conforme as transições autorizadas.
-- **RF-016 — Histórico:** cliente e profissional devem consultar o histórico das solicitações das quais participam.
-- **RF-017 — Cancelar:** o sistema deve permitir cancelamento conforme regras de status e registrar responsável e motivo.
-- **RF-018 — Detalhes:** o sistema deve apresentar data, status, descrição, categoria, local e participantes da solicitação.
-
-### 6.4 WhatsApp e contato
-
-- **RF-019 — Contato externo:** o sistema deve disponibilizar ação para abrir conversa no WhatsApp do profissional.
-- **RF-020 — Mensagem inicial:** o sistema poderá preencher uma mensagem inicial com identificador da solicitação, sem incluir dados sensíveis desnecessários.
-- **RF-021 — Registro:** a solicitação e suas mudanças de status devem permanecer registradas no ConectaObra, mesmo quando a conversa ocorrer no WhatsApp.
-
-### 6.5 Avaliações
-
-- **RF-022 — Avaliar:** o cliente deve avaliar de 1 a 5 estrelas e poderá escrever comentário após a solicitação ser concluída.
-- **RF-023 — Unicidade:** o sistema deve impedir mais de uma avaliação do mesmo cliente para a mesma solicitação.
-- **RF-024 — Exibição:** o perfil profissional deve exibir média e quantidade de avaliações válidas.
-- **RF-025 — Moderação:** administrador deve poder ocultar avaliação que viole regras, preservando registro de auditoria.
-
-### 6.6 Administração e suporte
-
-- **RF-026 — Usuários:** administrador deve consultar, ativar e suspender contas conforme permissões.
-- **RF-027 — Categorias:** administrador deve cadastrar, editar, ativar e desativar categorias.
-- **RF-028 — Profissionais:** administrador deve aprovar, suspender ou reativar perfis profissionais.
-- **RF-029 — Auditoria:** o sistema deve registrar autor, data, status anterior e novo status nas mudanças relevantes.
-- **RF-030 — Denúncia/suporte:** o sistema deve disponibilizar canal de suporte ou denúncia com registro mínimo do motivo e referência ao usuário/solicitação.
-
-## 7. Regras de negócio
-
-- **RN-001:** apenas usuários autenticados podem criar solicitações.
-- **RN-002:** somente profissionais ativos e não suspensos aparecem na busca pública.
-- **RN-003:** a solicitação pertence a um cliente e a um profissional; ambos devem estar ativos no momento da operação.
-- **RN-004:** o profissional destinatário é o único que pode aceitar ou recusar a solicitação.
-- **RN-005:** transições de status devem ser validadas no backend; o aplicativo não pode alterar status arbitrariamente.
-- **RN-006:** fluxo sugerido: PENDENTE → ACEITA ou RECUSADA; ACEITA → EM_NEGOCIACAO ou EM_EXECUCAO; EM_NEGOCIACAO → EM_EXECUCAO; EM_EXECUCAO → AGUARDANDO_CONFIRMACAO; AGUARDANDO_CONFIRMACAO → CONCLUIDA. Cancelamento será permitido apenas nos estados definidos pela política do produto e sempre auditado.
-- **RN-007:** apenas o cliente dono da solicitação pode confirmar sua conclusão.
-- **RN-008:** somente solicitações CONCLUIDAS podem receber avaliação.
-- **RN-009:** cada solicitação concluída pode ter no máximo uma avaliação do cliente solicitante.
-- **RN-010:** nota deve ser número inteiro entre 1 e 5.
-- **RN-011:** pagamento e negociação de preço ocorrem diretamente entre as partes, fora da plataforma; o ConectaObra não garante preço, pagamento ou execução.
-- **RN-012:** o WhatsApp é serviço externo; indisponibilidade, mensagens e conteúdo da conversa não são controlados nem armazenados pelo ConectaObra.
-- **RN-013:** número de WhatsApp deve ser validado e armazenado em formato internacional E.164; o link de abertura deve remover caracteres não numéricos e incluir código do país.
-- **RN-014:** dados de endereço e telefone não devem ser expostos publicamente além do necessário para a funcionalidade e das escolhas de privacidade do usuário.
-- **RN-015:** anexos devem ter tipo e tamanho validados e ser armazenados em serviço próprio de arquivos, não como BLOB no banco relacional.
-
-## 8. Requisitos não funcionais
-
-- **RNF-001 — Segurança:** senhas devem ser armazenadas com hash forte (BCrypt ou Argon2); nunca em texto puro.
-- **RNF-002 — Transporte:** comunicação entre app e API deve usar HTTPS em produção.
-- **RNF-003 — Autorização:** endpoints devem validar identidade, papel e titularidade dos registros.
-- **RNF-004 — Privacidade:** coletar apenas dados necessários; obter consentimentos aplicáveis; permitir solicitações de correção e exclusão conforme política e obrigações legais; publicar Política de Privacidade e Termos de Uso.
-- **RNF-005 — Auditoria:** mudanças de estado, ações administrativas e moderação devem ser rastreáveis.
-- **RNF-006 — Desempenho:** operações comuns de consulta devem buscar resposta em até 2 segundos no percentil 95 sob carga nominal a ser definida em teste.
-- **RNF-007 — Disponibilidade:** definir meta operacional antes da publicação; sugestão inicial de 99,5% mensal, condicionada à infraestrutura contratada.
-- **RNF-008 — Compatibilidade:** app deve ser desenvolvido em Flutter para Android e iOS; versões mínimas de sistema operacional serão fixadas antes da publicação nas lojas.
-- **RNF-009 — Usabilidade:** formulários devem apresentar validações claras, mensagens de erro compreensíveis e estados de carregamento/vazio.
-- **RNF-010 — Acessibilidade:** contraste adequado, textos escaláveis, rótulos para controles e suporte a leitores de tela nas telas principais.
-- **RNF-011 — Manutenibilidade:** backend organizado por camadas/domínios e mobile por funcionalidades, com testes automatizados.
-- **RNF-012 — Backup:** banco deve ter rotina de backup e procedimento testado de restauração antes da produção.
-
-## 9. Modelo conceitual de dados
-
-| Entidade | Campos principais | Relacionamentos/regras |
-|---|---|---|
-| Usuario | id, nome, email, telefone, senha_hash, tipo, ativo, criado_em | Base de autenticação. E-mail único. |
-| PerfilProfissional | id, usuario_id, descricao, whatsapp_e164, municipio, uf, foto_url, situacao | 1:1 com Usuario do tipo PROFISSIONAL. |
-| CategoriaServico | id, nome, descricao, ativa | Pode classificar vários profissionais e solicitações. |
-| ProfissionalCategoria | profissional_id, categoria_id | Associação N:N. |
-| SolicitacaoServico | id, cliente_id, profissional_id, categoria_id, descricao, endereço/local, status, datas | Pertence a um cliente e a um profissional. |
-| AnexoSolicitacao | id, solicitacao_id, arquivo_url, tipo_mime, enviado_por, criado_em | 0:N anexos por solicitação. |
-| Avaliacao | id, solicitacao_id, cliente_id, profissional_id, nota, comentario, criada_em, visivel | 1:1 com solicitação concluída. Restrição única por solicitação. |
-| HistoricoSolicitacao | id, solicitacao_id, status_anterior, status_novo, ator_id, motivo, criado_em | Registra todas as transições. |
-
-**Observações de modelagem:** UUID é recomendado como identificador; datas devem ser armazenadas em UTC e apresentadas no fuso do usuário; a média de avaliações pode ser calculada por consulta ou mantida em cache, desde que seja possível recalculá-la a partir das avaliações válidas.
-
-## 10. API REST — contrato inicial
-
-Prefixo sugerido: `/api`. Respostas em JSON. Autenticação recomendada por token JWT com expiração e renovação segura.
-
-| Método | Rota | Acesso | Finalidade |
-|---|---|---|---|
-| POST | `/auth/cadastro` | Público | Criar conta |
-| POST | `/auth/login` | Público | Autenticar |
-| GET | `/auth/me` | Autenticado | Consultar usuário atual |
-| GET | `/categorias` | Público | Listar categorias ativas |
-| GET | `/profissionais` | Público | Buscar por categoria, município, UF, nota e paginação |
-| GET | `/profissionais/{id}` | Público | Consultar perfil público |
-| GET | `/profissionais/{id}/avaliacoes` | Público | Consultar avaliações visíveis |
-| PUT | `/profissionais/me` | Profissional | Atualizar perfil profissional |
-| POST | `/solicitacoes` | Cliente | Criar solicitação |
-| GET | `/solicitacoes/minhas` | Cliente | Listar solicitações enviadas |
-| GET | `/solicitacoes/recebidas` | Profissional | Listar solicitações recebidas |
-| GET | `/solicitacoes/{id}` | Participante/Admin | Consultar detalhe |
-| PATCH | `/solicitacoes/{id}/status` | Participante conforme transição | Atualizar status |
-| POST | `/solicitacoes/{id}/confirmar-conclusao` | Cliente dono | Confirmar conclusão |
-| POST | `/solicitacoes/{id}/avaliacao` | Cliente dono | Registrar avaliação |
-| GET | `/admin/usuarios` | Admin | Gestão administrativa |
-| PATCH | `/admin/profissionais/{id}/situacao` | Admin | Ativar/suspender profissional |
-
-O backend deve retornar códigos HTTP coerentes (200/201, 400, 401, 403, 404, 409 e 422 quando aplicável), mensagens sem dados internos e identificador de correlação para suporte.
-
-## 11. Arquitetura técnica
-
-- **Mobile:** Flutter/Dart, uma base de código para Android e iOS; camada de apresentação separada de dados e serviços HTTP.
-- **Backend:** Java 21 + Spring Boot 3.5.5, API REST, validação no servidor, Spring Data JPA e Spring Security/JWT na etapa de autenticação.
-- **Banco:** PostgreSQL 16, migrations versionadas (Flyway recomendado) e restrições de integridade no banco.
-- **Arquivos:** armazenamento de imagens em serviço de objetos ou armazenamento compatível, com URLs protegidas quando necessário.
-- **Infraestrutura local:** Docker Compose para PostgreSQL; variáveis de ambiente para credenciais e URLs.
-- **Integrações:** link externo WhatsApp (`wa.me`) iniciado por ação do usuário; sem API de mensagens no MVP.
-
-A estrutura inicial usa a base tecnológica que já vinha sendo preparada para o ConectaObra. O esqueleto entregue é ponto de partida, não uma aplicação completa de produção: autenticação JWT, CRUDs, migrações, upload de imagens, notificações e testes de integração ainda precisarão ser implementados.
-
-## 12. Estrutura de diretórios proposta
-
-```text
-ConectaObra/
-├── README.md
-├── docker-compose.yml
-├── .env.example
-├── docs/
-│   ├── requisitos.md
-│   ├── modelo-dados.md
-│   └── api-inicial.md
-├── backend/
-│   ├── pom.xml
-│   └── src/
-│       ├── main/java/br/com/conectaobra/
-│       │   ├── ConectaObraApplication.java
-│       │   ├── config/
-│       │   ├── controller/
-│       │   ├── dto/
-│       │   ├── domain/entity/
-│       │   ├── domain/enums/
-│       │   ├── exception/
-│       │   ├── repository/
-│       │   ├── security/
-│       │   └── service/
-│       ├── main/resources/application.properties
-│       └── test/java/br/com/conectaobra/
-└── mobile/
-    ├── pubspec.yaml
-    └── lib/
-        ├── main.dart
-        ├── app.dart
-        ├── core/config/
-        ├── core/network/
-        ├── core/theme/
-        ├── features/auth/{data,domain,presentation}/
-        ├── features/profissionais/{data,domain,presentation}/
-        ├── features/solicitacoes/{data,domain,presentation}/
-        ├── features/avaliacoes/{data,domain,presentation}/
-        └── shared/widgets/
+O modelo completo, com colunas, restrições e migrations V1–V7, está descrito em [modelo-dados.md](modelo-dados.md).
+10. API REST
+A API utiliza o prefixo /api, JSON em UTF-8 e autenticação JWT Bearer para operações protegidas. As rotas implementadas estão descritas em [api-inicial.md](api-inicial.md), que contém métodos HTTP, caminhos, papéis de acesso e exemplos de payload.
+11. Arquitetura técnica
+11.1 Componentes
+- Aplicativo: Flutter/Dart, com serviços HTTP, armazenamento de token e telas separadas por funcionalidade.
+- Painel administrativo: React 19, TypeScript e Vite, executado em navegador.
+- Backend: Java 21, Spring Boot 3.5.5, Spring Security, JWT, Spring Data JPA e serviços organizados por domínio.
+- Banco: PostgreSQL 16, executado em ambiente local por Docker e versionado com Flyway.
+- E-mail: SMTP do Gmail para envio de código de recuperação, com credenciais configuradas por variáveis de ambiente.
+- Arquivos: armazenamento em diretório configurado pela aplicação, com endpoints protegidos para envio e download.
+- Integração externa: abertura do WhatsApp por ação do usuário; não há chat interno nem API de conversas no escopo documentado.
+11.2 Fluxo geral
+```mermaid
+flowchart LR
+    M[Aplicativo Flutter] --> API[API REST Spring Boot]
+    W[Painel administrativo React] --> API
+    API --> DB[(PostgreSQL 16)]
+    API --> FS[(Armazenamento de arquivos)]
+    API --> SMTP[SMTP para recuperação de senha]
 ```
-
-## 13. Critérios de aceite do MVP
-
-1. Cliente consegue criar conta, entrar e editar seu perfil.
-2. Profissional consegue criar perfil, cadastrar especialidades e informar WhatsApp.
-3. Cliente encontra profissionais ativos filtrando por categoria e município/UF.
-4. Cliente consegue abrir perfil e visualizar avaliações e portfólio.
-5. Cliente cria solicitação com descrição e local de atendimento.
-6. Profissional visualiza, aceita ou recusa solicitação destinada a ele.
-7. Cliente e profissional visualizam o mesmo status e histórico atualizado.
-8. Ação de WhatsApp abre o aplicativo/site oficial de conversa para o número correto, sem enviar mensagem automaticamente.
-9. Profissional marca serviço como aguardando confirmação e cliente confirma conclusão.
-10. Cliente consegue avaliar apenas serviço concluído, uma única vez, com nota válida.
-11. Perfil do profissional exibe média calculada a partir das avaliações válidas.
-12. Usuário não consegue consultar ou alterar solicitações de terceiros sem permissão.
-
-## 14. Backlog recomendado por fase
-
-**Fase 0 — Fundação:** repositório, ambientes, banco, estrutura de API e app, CI básica, convenções e modelo de dados.
-
-**Fase 1 — Identidade:** cadastro/login, perfil cliente, perfil profissional, autorização por papéis e ativação administrativa.
-
-**Fase 2 — Descoberta:** categorias, cadastro de especialidades, busca filtrada e perfil público.
-
-**Fase 3 — Solicitações:** criação, anexos, caixa de entrada, aceite/recusa, status, cancelamento e histórico.
-
-**Fase 4 — Contato e reputação:** link WhatsApp, confirmação de conclusão, avaliações, média e moderação.
-
-**Fase 5 — Preparação para publicação:** testes, segurança, política de privacidade, termos, backup/restauração, observabilidade e publicação nas lojas.
-
-## 15. Riscos, decisões pendentes e premissas
-
-- Definir se uma conta poderá acumular perfil de cliente e profissional.
-- Definir os campos obrigatórios do endereço de atendimento e se o profissional atende em raio ou municípios selecionados.
-- Definir limites de fotos, formatos aceitos e fornecedor de armazenamento.
-- Definir se perfis profissionais exigem aprovação manual antes de aparecer na busca (recomendado para o lançamento).
-- Definir política de cancelamento e tratamento de disputas após início do serviço.
-- Definir prazo para confirmação de conclusão pelo cliente e tratamento de ausência de resposta; não automatizar sem regra aprovada.
-- Definir política de retenção, exclusão e anonimização de dados, termos de uso e política de privacidade com revisão jurídica compatível com a LGPD.
-- Definir versões mínimas de Android/iOS e infraestrutura de produção.
-- O WhatsApp precisa estar instalado ou acessível por navegador; o comportamento pode variar por dispositivo.
-- Como pagamentos são externos, o usuário deve ser informado de que preço, negociação, execução e pagamento são acertados diretamente entre as partes.
-
-## 16. Glossário
-
-- **MVP:** versão mínima viável com o conjunto essencial de funcionalidades.
-- **API REST:** interface HTTP utilizada pelo app para acessar o backend.
-- **E.164:** formato internacional padronizado de números telefônicos.
-- **Status:** estado atual de uma solicitação.
-- **Portfólio:** conjunto de fotos e descrições de trabalhos realizados pelo profissional.
-- **JWT:** formato de token usado para autenticação/autorização entre app e API.
-
----
-
-**Aprovação do escopo:** este documento constitui uma baseline inicial. Alterações de escopo, regras de cancelamento, políticas de dados e requisitos de publicação deverão ser registradas em revisões posteriores.
+11.3 Organização do repositório
+ConectaObra/
+├── backend/
+│   ├── src/main/java/br/com/conectaobra/
+│   │   ├── config/
+│   │   ├── controller/
+│   │   ├── domain/
+│   │   │   ├── entity/
+│   │   │   └── enums/
+│   │   ├── dto/
+│   │   ├── exception/
+│   │   ├── repository/
+│   │   ├── security/
+│   │   └── service/
+│   ├── src/main/resources/db/migration/
+│   └── src/test/java/
+├── mobile/
+│   └── lib/
+│       ├── core/
+│       └── features/
+├── admin-web/
+│   └── src/
+│       ├── auth/
+│       ├── pages/
+│       └── services/
+└── docs/
+    ├── api-inicial.md
+    ├── modelo-dados.md
+    └── requisitos.md
+12. Situação de validação da versão documentada
+12.1 Backend
+Em 04/12/2026, a suíte integrada selecionada do backend foi executada com 77 testes aprovados, zero falhas, zero erros e zero testes ignorados. A suíte cobriu inicialização do contexto, autenticação, recuperação de senha, solicitações e anexos, notificações, armazenamento, avaliações e moderação administrativa. O teste SMTP foi executado separadamente, pois realiza envio real de e-mail.
+12.2 Painel administrativo web
+O comando de build de produção (tsc -b && vite build) foi concluído com sucesso. O Oxlint retornou zero erros e um aviso de react(only-export-components) em src/auth/AuthContext.tsx. Não foram adotados testes automatizados de componentes React nesta etapa.
+12.3 Aplicativo Flutter
+Os fluxos funcionais principais foram exercitados manualmente durante o desenvolvimento. Nesta etapa de fechamento, não foram adicionados testes automatizados Flutter nem executada uma nova validação de build de produção; portanto, este documento não declara uma nova aprovação de build Flutter.
+13. Critérios de aceite da versão
+1. O cadastro público cria contas de cliente e profissional, sem permitir cadastro público de administrador.
+2. Login e consulta de usuário autenticado funcionam com JWT.
+3. A recuperação de senha envia e valida código, aplica expiração, limite de tentativas e uso único.
+4. O profissional consegue completar o próprio perfil e depende de aprovação para receber solicitações.
+5. O cliente consulta categorias e profissionais e visualiza informações públicas e avaliações visíveis.
+6. O cliente cria solicitação para profissional ativo que oferece a categoria selecionada.
+7. O profissional consulta solicitações recebidas e atualiza status conforme as transições autorizadas.
+8. Cliente e profissional consultam os registros permitidos e recebem notificações de eventos relevantes.
+9. O cliente proprietário pode anexar arquivos válidos e participantes/autorizados podem consultá-los.
+10. O cliente confirma conclusão somente após o serviço aguardar confirmação.
+11. O cliente avalia apenas solicitação concluída, no máximo uma vez por solicitação.
+12. A média pública considera apenas avaliações visíveis.
+13. O administrador consulta profissionais, solicitações e avaliações no painel web.
+14. O administrador altera situação de profissionais e modera avaliações com histórico auditável.
+15. Os testes automatizados selecionados do backend passam sem falhas.
+16. O painel web compila para produção sem erros de TypeScript ou Vite.
+14. Itens de preparação para produção e entrega
+Os itens abaixo não devem ser confundidos com funcionalidades já implementadas:
+- Definir domínio e HTTPS para a API e o painel.
+- Revisar CORS para permitir somente as origens necessárias.
+- Configurar segredos JWT, SMTP e demais credenciais no ambiente de implantação.
+- Definir armazenamento persistente e política de backup para anexos e fotos.
+- Definir rotina de backup e testar restauração do PostgreSQL.
+- Revisar políticas de privacidade, termos de uso, retenção e exclusão de dados conforme a LGPD.
+- Definir ambientes de homologação e produção, monitoramento e procedimento de atualização.
+- Realizar validação final em dispositivos e versões de sistema operacional definidos para publicação.
+- Preparar evidências acadêmicas, capturas de tela, diagrama de arquitetura e roteiro de demonstração.
+15. Glossário
+- API REST: interface HTTP utilizada pelo aplicativo e painel para acessar o backend.
+- JWT: token utilizado para autenticação e identificação do usuário nas requisições protegidas.
+- MVP: versão mínima viável do produto.
+- Flyway: ferramenta de versionamento e execução de migrations do banco.
+- E.164: formato internacional padronizado para números telefônicos.
+- Perfil profissional: conjunto de informações e especialidades de uma conta profissional.
+- Solicitação: registro de um serviço solicitado por cliente a um profissional.
+- Moderação: ação administrativa de ocultar ou restaurar avaliação, com justificativa e auditoria.
