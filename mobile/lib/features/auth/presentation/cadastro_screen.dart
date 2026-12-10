@@ -5,6 +5,8 @@ import '../data/auth_service.dart';
 import '../../../core/network/api_client.dart';
 import '../../home/presentation/home_screen.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 class CadastroScreen extends StatefulWidget {
   const CadastroScreen({super.key});
 
@@ -111,6 +113,47 @@ class _CadastroScreenState extends State<CadastroScreen> {
     );
   }
 
+  InputDecoration _decoracaoCampo({
+    required String label,
+    required IconData icone,
+    String? hint,
+    String? helperText,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      helperText: helperText,
+      prefixIcon: Icon(
+        icone,
+        color: AppTheme.teal,
+      ),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppTheme.background,
+      counterText: '',
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 16,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: AppTheme.teal,
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
@@ -130,26 +173,62 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.construction,
-                      size: 58,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Junte-se ao ConectaObra',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 28,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppTheme.navy,
+                            AppTheme.primary,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: const BoxDecoration(
+                              color: AppTheme.gold,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.construction,
+                              size: 38,
+                              color: AppTheme.navy,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Junte-se ao ConectaObra',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          const Text(
+                            'Crie sua conta e comece a conectar oportunidades.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.5,
+                              color: Color(0xFFE2E8ED),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Crie sua conta e comece a conectar oportunidades.',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 32),
 
+                    const SizedBox(height: 28),
                     Text(
                       'Seus dados',
                       style: tema.textTheme.titleLarge?.copyWith(
@@ -163,11 +242,9 @@ class _CadastroScreenState extends State<CadastroScreen> {
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       maxLength: 120,
-                      decoration: const InputDecoration(
-                        labelText: 'Nome completo',
-                        prefixIcon: Icon(Icons.person_outline),
-                        border: OutlineInputBorder(),
-                        counterText: '',
+                      decoration: _decoracaoCampo(
+                        label: 'Nome completo',
+                        icone: Icons.person_outline,
                       ),
                       validator: (valor) {
                         if (valor == null || valor.trim().isEmpty) {
@@ -189,11 +266,9 @@ class _CadastroScreenState extends State<CadastroScreen> {
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
                       maxLength: 254,
-                      decoration: const InputDecoration(
-                        labelText: 'E-mail',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
-                        counterText: '',
+                      decoration: _decoracaoCampo(
+                        label: 'E-mail',
+                        icone: Icons.email_outlined,
                       ),
                       validator: (valor) {
                         if (valor == null || valor.trim().isEmpty) {
@@ -223,12 +298,10 @@ class _CadastroScreenState extends State<CadastroScreen> {
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
                       maxLength: 20,
-                      decoration: const InputDecoration(
-                        labelText: 'Telefone',
-                        hintText: 'DDD + número',
-                        prefixIcon: Icon(Icons.phone_outlined),
-                        border: OutlineInputBorder(),
-                        counterText: '',
+                      decoration: _decoracaoCampo(
+                        label: 'Telefone',
+                        hint: 'DDD + número',
+                        icone: Icons.phone_outlined,
                       ),
                       validator: (valor) {
                         if (valor == null || valor.trim().isEmpty) {
@@ -246,10 +319,15 @@ class _CadastroScreenState extends State<CadastroScreen> {
 
                     DropdownButtonFormField<String>(
                       initialValue: _tipo,
-                      decoration: const InputDecoration(
-                        labelText: 'Tipo de conta',
-                        prefixIcon: Icon(Icons.account_circle_outlined),
-                        border: OutlineInputBorder(),
+                      isExpanded: true,
+                      icon: const Icon(
+                        Icons.expand_more,
+                        color: AppTheme.teal,
+                      ),
+                      dropdownColor: AppTheme.surface,
+                      decoration: _decoracaoCampo(
+                        label: 'Tipo de conta',
+                        icone: Icons.account_circle_outlined,
                       ),
                       items: const [
                         DropdownMenuItem(
@@ -294,12 +372,10 @@ class _CadastroScreenState extends State<CadastroScreen> {
                       obscureText: !_mostrarSenha,
                       textInputAction: TextInputAction.next,
                       maxLength: 72,
-                      decoration: InputDecoration(
-                        labelText: 'Senha',
+                      decoration: _decoracaoCampo(
+                        label: 'Senha',
+                        icone: Icons.lock_outline,
                         helperText: 'Utilize pelo menos 8 caracteres.',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        counterText: '',
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
@@ -336,10 +412,9 @@ class _CadastroScreenState extends State<CadastroScreen> {
                       obscureText: !_mostrarConfirmacao,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _cadastrar(),
-                      decoration: InputDecoration(
-                        labelText: 'Confirmar senha',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
+                      decoration: _decoracaoCampo(
+                        label: 'Confirmar senha',
+                        icone: Icons.lock_outline,
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
@@ -369,23 +444,41 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     const SizedBox(height: 28),
 
                     SizedBox(
-                      height: 52,
+                      height: 56,
                       child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: AppTheme.border,
+                          disabledForegroundColor: AppTheme.textSecondary,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
                         onPressed: _carregando ? null : _cadastrar,
                         child: _carregando
                             ? const SizedBox(
-                                height: 24,
-                                width: 24,
+                                height: 23,
+                                width: 23,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'CRIAR MINHA CONTA',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            : const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.person_add_alt_1),
+                                  SizedBox(width: 10),
+                                  Text(
+                                    'CRIAR MINHA CONTA',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
                               ),
                       ),
                     ),
@@ -393,6 +486,12 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     const SizedBox(height: 16),
 
                     TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.primary,
+                        textStyle: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       onPressed: _carregando
                           ? null
                           : () => Navigator.of(context).pop(),

@@ -11,6 +11,8 @@ import 'dart:typed_data';
 import '../domain/anexo_solicitacao.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 class DetalheSolicitacaoScreen extends StatefulWidget {
   const DetalheSolicitacaoScreen({
     super.key,
@@ -119,26 +121,83 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
     return nomes[status] ?? status;
   }
 
+  Color _fundoStatus(String status) {
+    switch (status) {
+      case 'PENDENTE':
+      case 'AGUARDANDO_CONFIRMACAO':
+        return const Color(0xFFFFF3DC);
+
+      case 'ACEITA':
+        return const Color(0xFFE7F0FF);
+
+      case 'RECUSADA':
+        return const Color(0xFFFFF0ED);
+
+      case 'EM_NEGOCIACAO':
+        return const Color(0xFFF0EAFF);
+
+      case 'EM_EXECUCAO':
+        return const Color(0xFFE2F0F3);
+
+      case 'CONCLUIDA':
+        return const Color(0xFFE4F5ED);
+
+      case 'CANCELADA':
+        return const Color(0xFFEEF0F2);
+
+      default:
+        return const Color(0xFFF1F3F5);
+    }
+  }
+
+  Widget _seloStatus(String status) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 13,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        color: _fundoStatus(status),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        _nomeStatus(status),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: _corStatus(status),
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
   Color _corStatus(String status) {
     switch (status) {
       case 'PENDENTE':
-        return Colors.orange;
-      case 'ACEITA':
-        return Colors.blue;
-      case 'RECUSADA':
-        return Colors.red;
-      case 'EM_NEGOCIACAO':
-        return Colors.deepPurple;
-      case 'EM_EXECUCAO':
-        return Colors.indigo;
       case 'AGUARDANDO_CONFIRMACAO':
-        return Colors.deepOrange;
+        return const Color(0xFFBA8227);
+
+      case 'ACEITA':
+        return const Color(0xFF3769AC);
+
+      case 'RECUSADA':
+        return AppTheme.error;
+
+      case 'EM_NEGOCIACAO':
+        return const Color(0xFF7757AB);
+
+      case 'EM_EXECUCAO':
+        return AppTheme.teal;
+
       case 'CONCLUIDA':
-        return Colors.green;
+        return AppTheme.success;
+
       case 'CANCELADA':
-        return Colors.grey;
+        return const Color(0xFF64748B);
+
       default:
-        return Colors.blueGrey;
+        return AppTheme.textSecondary;
     }
   }
 
@@ -180,6 +239,8 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
       }
 
       final bytes = await imagem.readAsBytes();
+
+      if (!mounted) return;
 
       if (bytes.isEmpty) {
         throw const FormatException('A imagem está vazia.');
@@ -257,12 +318,19 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
     return '$dia/$mes/$ano às $hora:$minuto';
   }
 
+  
   Widget _construirAnexos() {
     if (_anexos.isEmpty && _tipoUsuario != 'CLIENTE') {
       return const SizedBox.shrink();
     }
 
     return Card(
+      color: AppTheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppTheme.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -270,122 +338,192 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.photo_library_outlined),
-                const SizedBox(width: 10),
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF3DC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.photo_library_outlined,
+                    color: Color(0xFFBA8227),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 const Expanded(
                   child: Text(
                     'Fotos e anexos',
                     style: TextStyle(
-                      fontSize: 18,
+                      color: AppTheme.navy,
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                Text('${_anexos.length}'),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${_anexos.length}',
+                    style: const TextStyle(
+                      color: AppTheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ],
             ),
+
             const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final colunas = constraints.maxWidth >= 500 ? 3 : 2;
 
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _anexos.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: colunas,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 1,
-                  ),
-                  itemBuilder: (context, index) {
-                    final anexo = _anexos[index];
-
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: FutureBuilder<Uint8List>(
-                        future: _imagemDoAnexo(anexo),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const ColoredBox(
-                              color: Color(0xFFECEFF1),
-                              child: Center(
-                                child: CircularProgressIndicator(),
-                              ),
-                            );
-                          }
-
-                          if (snapshot.hasError || !snapshot.hasData) {
-                            return const ColoredBox(
-                              color: Color(0xFFECEFF1),
-                              child: Center(
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 40,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            );
-                          }
-
-                          final bytes = snapshot.data!;
-
-                          return Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () {
-                                _abrirImagem(bytes, anexo);
-                              },
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  Image.memory(
-                                    bytes,
-                                    fit: BoxFit.cover,
-                                  ),
-                                  const Positioned(
-                                    right: 6,
-                                    top: 6,
-                                    child: CircleAvatar(
-                                      radius: 15,
-                                      backgroundColor: Colors.black54,
-                                      child: Icon(
-                                        Icons.zoom_in,
-                                        size: 18,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+            if (_anexos.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppTheme.background,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(
+                      Icons.add_photo_alternate_outlined,
+                      color: AppTheme.teal,
+                      size: 38,
+                    ),
+                    SizedBox(height: 9),
+                    Text(
+                      'Nenhuma foto adicionada ainda.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
                       ),
-                    );
-                  },
-                );
-              },
-            ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final colunas = constraints.maxWidth >= 500 ? 3 : 2;
+
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _anexos.length,
+                    gridDelegate:
+                        SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: colunas,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 1,
+                    ),
+                    itemBuilder: (context, index) {
+                      final anexo = _anexos[index];
+
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: AppTheme.background,
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: AppTheme.border),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: FutureBuilder<Uint8List>(
+                            future: _imagemDoAnexo(anexo),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return const Center(
+                                  child: CircularProgressIndicator(
+                                    color: AppTheme.primary,
+                                  ),
+                                );
+                              }
+
+                              if (snapshot.hasError || !snapshot.hasData) {
+                                return const Center(
+                                  child: Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 40,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                );
+                              }
+
+                              final bytes = snapshot.data!;
+
+                              return Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () => _abrirImagem(bytes, anexo),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.memory(
+                                        bytes,
+                                        fit: BoxFit.cover,
+                                      ),
+                                      const Positioned(
+                                        right: 7,
+                                        top: 7,
+                                        child: CircleAvatar(
+                                          radius: 15,
+                                          backgroundColor: Colors.black54,
+                                          child: Icon(
+                                            Icons.zoom_in,
+                                            size: 18,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+
             if (_tipoUsuario == 'CLIENTE') ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 17),
               SizedBox(
                 width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: _enviandoAnexo ? null : _selecionarEEnviarAnexo,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: _enviandoAnexo
+                      ? null
+                      : _selecionarEEnviarAnexo,
                   icon: _enviandoAnexo
                       ? const SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
+                            color: Colors.white,
                           ),
                         )
                       : const Icon(Icons.add_photo_alternate_outlined),
                   label: Text(
-                    _enviandoAnexo ? 'Enviando imagem...' : 'Adicionar foto',
+                    _enviandoAnexo
+                        ? 'Enviando imagem...'
+                        : 'Adicionar foto',
                   ),
                 ),
               ),
@@ -395,6 +533,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
       ),
     );
   }
+
 
   void _abrirImagem(
     Uint8List bytes,
@@ -445,11 +584,23 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
     String valor,
   ) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 15),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icone, color: Colors.grey.shade600),
+          Container(
+            width: 39,
+            height: 39,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE2F0F3),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              icone,
+              color: AppTheme.teal,
+              size: 21,
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -457,17 +608,18 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
               children: [
                 Text(
                   titulo,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
                     fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
                   valor,
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                    color: AppTheme.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -478,76 +630,216 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
     );
   }
 
+  
+  IconData _iconeHistorico(String status) {
+    switch (status) {
+      case 'PENDENTE':
+        return Icons.hourglass_empty;
+      case 'ACEITA':
+        return Icons.check_circle_outline;
+      case 'RECUSADA':
+        return Icons.cancel_outlined;
+      case 'EM_NEGOCIACAO':
+        return Icons.handshake_outlined;
+      case 'EM_EXECUCAO':
+        return Icons.construction_outlined;
+      case 'AGUARDANDO_CONFIRMACAO':
+        return Icons.fact_check_outlined;
+      case 'CONCLUIDA':
+        return Icons.task_alt;
+      case 'CANCELADA':
+        return Icons.block_outlined;
+      default:
+        return Icons.history;
+    }
+  }
+
   Widget _construirHistorico() {
     if (_historico.isEmpty) {
-      return const Text('Nenhuma movimentação registrada.');
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: AppTheme.background,
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: const Column(
+          children: [
+            Icon(
+              Icons.history,
+              size: 35,
+              color: AppTheme.textSecondary,
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Nenhuma movimentação registrada.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     return Column(
-      children: _historico.map((item) {
+      children: List.generate(_historico.length, (index) {
+        final item = _historico[index];
         final cor = _corStatus(item.statusNovo);
+        final ultimo = index == _historico.length - 1;
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 18),
+        return IntrinsicHeight(
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: cor.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.check_circle_outline,
-                  color: cor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
+              SizedBox(
+                width: 38,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _nomeStatus(item.statusNovo),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: cor,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Responsável: ${item.atorNome}',
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    const SizedBox(height: 4),
-                    if (item.motivo != null && item.motivo!.isNotEmpty)
-                      Text(
-                        item.motivo!,
-                        style: TextStyle(
-                          color: Colors.grey.shade700,
-                          height: 1.4,
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: cor.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: cor.withValues(alpha: 0.25),
                         ),
                       ),
-                    const SizedBox(height: 5),
-                    Text(
-                      _formatarData(item.criadoEm),
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 11,
+                      child: Icon(
+                        _iconeHistorico(item.statusNovo),
+                        color: cor,
+                        size: 19,
                       ),
                     ),
+                    if (!ultimo)
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          color: AppTheme.border,
+                        ),
+                      ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Container(
+                  margin: EdgeInsets.only(bottom: ultimo ? 0 : 15),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _nomeStatus(item.statusNovo),
+                              style: TextStyle(
+                                color: cor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                          if (ultimo)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: cor.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                'Atual',
+                                style: TextStyle(
+                                  color: cor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.person_outline,
+                            size: 15,
+                            color: AppTheme.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Responsável: ${item.atorNome}',
+                              style: const TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (item.motivo != null &&
+                          item.motivo!.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Text(
+                            item.motivo!,
+                            style: const TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 12,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule,
+                            size: 14,
+                            color: AppTheme.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _formatarData(item.criadoEm),
+                            style: const TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
         );
-      }).toList(),
+      }),
     );
   }
+
 
   Future<String?> _pedirMotivo({
     required String titulo,
@@ -770,7 +1062,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
                             index < notaSelecionada
                                 ? Icons.star
                                 : Icons.star_border,
-                            color: Colors.amber,
+                            color: AppTheme.gold,
                           ),
                         );
                       }),
@@ -894,7 +1186,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.star_outline, color: Colors.amber),
+                const Icon(Icons.star_outline, color: AppTheme.gold),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -914,7 +1206,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
                   ...List.generate(5, (index) {
                     return Icon(
                       index < avaliacao.nota ? Icons.star : Icons.star_border,
-                      color: Colors.amber,
+                      color: AppTheme.gold,
                       size: 28,
                     );
                   }),
@@ -976,13 +1268,28 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
     );
   }
 
+  
   Widget _construirAcoes() {
     final solicitacao = _solicitacao!;
-
     final status = solicitacao.status;
     final tipo = _tipoUsuario;
 
     final botoes = <Widget>[];
+
+    final estiloPositivo = FilledButton.styleFrom(
+      backgroundColor: AppTheme.success,
+      foregroundColor: Colors.white,
+    );
+
+    final estiloPrincipal = FilledButton.styleFrom(
+      backgroundColor: AppTheme.primary,
+      foregroundColor: Colors.white,
+    );
+
+    final estiloNegativo = OutlinedButton.styleFrom(
+      foregroundColor: AppTheme.error,
+      side: const BorderSide(color: AppTheme.error),
+    );
 
     // AÇÕES DO PROFISSIONAL
     if (tipo == 'PROFISSIONAL') {
@@ -990,14 +1297,16 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
         case 'PENDENTE':
           botoes.add(
             FilledButton.icon(
+              style: estiloPositivo,
               onPressed: () => _alterarStatus('ACEITA'),
-              icon: const Icon(Icons.check),
-              label: const Text('Aceitar'),
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('Aceitar solicitação'),
             ),
           );
 
           botoes.add(
             OutlinedButton.icon(
+              style: estiloNegativo,
               onPressed: _recusarSolicitacao,
               icon: const Icon(Icons.close),
               label: const Text('Recusar'),
@@ -1008,6 +1317,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
         case 'ACEITA':
           botoes.add(
             FilledButton.icon(
+              style: estiloPrincipal,
               onPressed: () => _alterarStatus('EM_NEGOCIACAO'),
               icon: const Icon(Icons.handshake_outlined),
               label: const Text('Iniciar negociação'),
@@ -1016,6 +1326,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
 
           botoes.add(
             FilledButton.icon(
+              style: estiloPrincipal,
               onPressed: () => _alterarStatus('EM_EXECUCAO'),
               icon: const Icon(Icons.construction),
               label: const Text('Iniciar execução'),
@@ -1024,6 +1335,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
 
           botoes.add(
             OutlinedButton.icon(
+              style: estiloNegativo,
               onPressed: _cancelarSolicitacao,
               icon: const Icon(Icons.cancel_outlined),
               label: const Text('Cancelar'),
@@ -1034,6 +1346,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
         case 'EM_NEGOCIACAO':
           botoes.add(
             FilledButton.icon(
+              style: estiloPrincipal,
               onPressed: () => _alterarStatus('EM_EXECUCAO'),
               icon: const Icon(Icons.play_arrow),
               label: const Text('Iniciar execução'),
@@ -1042,6 +1355,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
 
           botoes.add(
             OutlinedButton.icon(
+              style: estiloNegativo,
               onPressed: _cancelarSolicitacao,
               icon: const Icon(Icons.cancel_outlined),
               label: const Text('Cancelar'),
@@ -1052,6 +1366,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
         case 'EM_EXECUCAO':
           botoes.add(
             FilledButton.icon(
+              style: estiloPositivo,
               onPressed: () => _alterarStatus(
                 'AGUARDANDO_CONFIRMACAO',
               ),
@@ -1068,6 +1383,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
       if (status == 'AGUARDANDO_CONFIRMACAO') {
         botoes.add(
           FilledButton.icon(
+            style: estiloPositivo,
             onPressed: _confirmarConclusao,
             icon: const Icon(Icons.verified_outlined),
             label: const Text('Confirmar conclusão'),
@@ -1082,6 +1398,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
       ].contains(status)) {
         botoes.add(
           OutlinedButton.icon(
+            style: estiloNegativo,
             onPressed: _cancelarSolicitacao,
             icon: const Icon(Icons.cancel_outlined),
             label: const Text('Cancelar solicitação'),
@@ -1095,35 +1412,73 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
     }
 
     return Card(
+      color: AppTheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppTheme.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.touch_app_outlined),
-                SizedBox(width: 10),
-                Text(
-                  'Ações disponíveis',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE7F0FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.touch_app_outlined,
+                    color: AppTheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ações disponíveis',
+                        style: TextStyle(
+                          color: AppTheme.navy,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 3),
+                      Text(
+                        'Escolha a próxima etapa do serviço.',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: botoes,
+            const SizedBox(height: 18),
+            ...botoes.map(
+              (botao) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: botao,
+                ),
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
 
   Widget _construirConteudo() {
     if (_carregando) {
@@ -1169,6 +1524,12 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
+              color: AppTheme.surface,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: AppTheme.border),
+              ),
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -1182,14 +1543,7 @@ class _DetalheSolicitacaoScreenState extends State<DetalheSolicitacaoScreen> {
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
-                  Chip(
-                    label: Text(
-                      _nomeStatus(solicitacao.status),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    backgroundColor: _corStatus(solicitacao.status),
-                    side: BorderSide.none,
-                  ),
+                    _seloStatus(solicitacao.status),
                   const Divider(height: 28),
                   _construirInformacao(
                     Icons.person_outline,

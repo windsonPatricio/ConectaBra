@@ -6,6 +6,8 @@ import '../domain/categoria_servico.dart';
 import '../domain/profissional_publico.dart';
 
 import 'detalhe_profissional_screen.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/network/localidades_service.dart';
 
 class BuscaProfissionaisScreen extends StatefulWidget {
   const BuscaProfissionaisScreen({super.key});
@@ -20,20 +22,26 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
 
   final _municipioController = TextEditingController();
   final _ufController = TextEditingController();
+  final _localidadesService = LocalidadesService();
 
   List<CategoriaServico> _categorias = [];
+  List<EstadoBrasil> _estados = [];
+  List<MunicipioBrasil> _municipios = [];
 
   PaginaProfissionais? _resultado;
 
   String _categoriaSelecionada = '';
-
+  bool _carregandoMunicipios = false;
   bool _carregando = true;
   String? _erro;
+  String? _erroLocalidades;
+  int? _estadoSelecionadoId;
 
   @override
   void initState() {
     super.initState();
     _inicializar();
+    _carregarEstados();
   }
 
   @override
@@ -41,7 +49,71 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
     _municipioController.dispose();
     _ufController.dispose();
     _service.close();
+    _localidadesService.close();
     super.dispose();
+  }
+
+  Future<void> _selecionarEstado(int? id) async {
+    if (id == null) return;
+
+    final estado = _estados.firstWhere(
+      (item) => item.id == id,
+    );
+
+    setState(() {
+      _estadoSelecionadoId = estado.id;
+      _ufController.text = estado.sigla;
+
+      _municipioController.clear();
+      _municipios = [];
+
+      _carregandoMunicipios = true;
+      _erroLocalidades = null;
+    });
+
+    try {
+      final municipios = await _localidadesService.listarMunicipios(
+        estado.id,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _municipios = municipios;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _erroLocalidades =
+            'Não foi possível carregar os municípios deste estado.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _carregandoMunicipios = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _carregarEstados() async {
+    try {
+      final estados = await _localidadesService.listarEstados();
+
+      if (!mounted) return;
+
+      setState(() {
+        _estados = estados;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _erroLocalidades =
+            'Não foi possível carregar os estados. Verifique sua conexão.';
+      });
+    }
   }
 
   Future<void> _inicializar() async {
@@ -107,12 +179,32 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
   void _limparFiltros() {
     _municipioController.clear();
     _ufController.clear();
-
+    
     setState(() {
       _categoriaSelecionada = '';
+      _estadoSelecionadoId = null;
+      _municipios = [];
+      _erroLocalidades = null;
     });
 
     _buscar();
+  }
+
+  Widget _fotoPadrao() {
+    return Container(
+      width: 76,
+      height: 76,
+      decoration: BoxDecoration(
+        color: AppTheme.background,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: const Icon(
+        Icons.person_outline,
+        size: 38,
+        color: AppTheme.teal,
+      ),
+    );
   }
 
   Widget _campoFoto(ProfissionalPublico profissional) {
@@ -121,15 +213,7 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
     );
 
     if (url.isEmpty) {
-      return CircleAvatar(
-        radius: 38,
-        backgroundColor: Colors.blueGrey.shade100,
-        child: const Icon(
-          Icons.person,
-          size: 42,
-          color: Colors.blueGrey,
-        ),
-      );
+      return _fotoPadrao();
     }
 
     return ClipOval(
@@ -138,17 +222,7 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
         width: 76,
         height: 76,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) {
-          return CircleAvatar(
-            radius: 38,
-            backgroundColor: Colors.blueGrey.shade100,
-            child: const Icon(
-              Icons.person,
-              size: 42,
-              color: Colors.blueGrey,
-            ),
-          );
-        },
+        errorBuilder: (_, __, ___) => _fotoPadrao(),
       ),
     );
   }
@@ -161,8 +235,15 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
+      color: AppTheme.surface,
+      elevation: 0,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppTheme.border),
+      ),
       child: InkWell(
+        borderRadius: BorderRadius.circular(18),
         onTap: () {
           Navigator.of(context).push(
             MaterialPageRoute(
@@ -178,61 +259,85 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _campoFoto(profissional),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       profissional.nome,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
                         const Icon(
                           Icons.location_on_outlined,
-                          size: 16,
-                          color: Colors.grey,
+                          size: 17,
+                          color: AppTheme.teal,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 5),
                         Expanded(
                           child: Text(
                             localizacao.isEmpty
                                 ? 'Localização não informada'
                                 : localizacao,
                             style: const TextStyle(
-                              color: Colors.grey,
+                              fontSize: 12,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ),
                       ],
                     ),
                     if (profissional.descricao?.isNotEmpty == true) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 9),
                       Text(
                         profissional.descricao!,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.4,
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'Ver perfil completo',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.background,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Ver perfil completo',
+                            style: TextStyle(
+                              color: AppTheme.primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        SizedBox(width: 4),
-                        Icon(Icons.arrow_forward, size: 16),
-                      ],
+                          SizedBox(width: 5),
+                          Icon(
+                            Icons.arrow_forward,
+                            size: 15,
+                            color: AppTheme.primary,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -245,117 +350,275 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
   }
 
   Widget _construirFiltros() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Encontre o profissional ideal',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _municipioController,
-              decoration: const InputDecoration(
-                labelText: 'Município',
-                hintText: 'Ex.: Caicó',
-                prefixIcon: Icon(Icons.location_city),
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _ufController,
-              maxLength: 2,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: 'Estado (UF)',
-                hintText: 'Ex.: RN',
-                prefixIcon: Icon(Icons.map_outlined),
-                counterText: '',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: ValueKey(_categoriaSelecionada),
-              initialValue: _categoriaSelecionada,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Especialidade',
-                prefixIcon: Icon(Icons.handyman_outlined),
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                const DropdownMenuItem(
-                  value: '',
-                  child: Text('Todas as especialidades'),
+    InputDecoration decoracaoFiltro({
+      required String label,
+      String? hint,
+      required IconData icone,
+      bool esconderContador = false,
+    }) {
+      return InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(
+          icone,
+          color: AppTheme.teal,
+        ),
+        filled: true,
+        fillColor: AppTheme.background,
+        counterText: esconderContador ? '' : null,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppTheme.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppTheme.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(
+            color: AppTheme.teal,
+            width: 1.5,
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.background,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                ..._categorias.map((categoria) {
-                  return DropdownMenuItem(
-                    value: categoria.nome,
-                    child: Text(categoria.nome),
-                  );
-                }),
-              ],
-              onChanged: (valor) {
-                setState(() {
-                  _categoriaSelecionada = valor ?? '';
-                });
-              },
+                child: const Icon(
+                  Icons.filter_list,
+                  color: AppTheme.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Encontre o profissional ideal',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Filtre por localização e especialidade.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // SELEÇÃO DO ESTADO
+          DropdownButtonFormField<int>(
+            key: ValueKey(_estadoSelecionadoId),
+            initialValue: _estadoSelecionadoId,
+            isExpanded: true,
+            decoration: decoracaoFiltro(
+              label: 'Estado',
+              hint: 'Selecione seu estado',
+              icone: Icons.map_outlined,
             ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _carregando ? null : () => _buscar(),
-                    icon: const Icon(Icons.search),
-                    label: const Text('Buscar'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton(
-                  onPressed: _carregando ? null : _limparFiltros,
-                  child: const Text('Limpar'),
-                ),
-              ],
+            items: _estados.map((estado) {
+              return DropdownMenuItem<int>(
+                value: estado.id,
+                child: Text('${estado.nome} (${estado.sigla})'),
+              );
+            }).toList(),
+            onChanged: _carregando || _estados.isEmpty
+                ? null
+                : _selecionarEstado,
+          ),
+
+          const SizedBox(height: 13),
+
+          // SELEÇÃO DO MUNICÍPIO
+          DropdownButtonFormField<String>(
+            key: ValueKey(
+              '$_estadoSelecionadoId-${_municipioController.text}',
+            ),
+            initialValue: _municipios.any(
+              (item) => item.nome == _municipioController.text.trim(),
+            )
+                ? _municipioController.text.trim()
+                : null,
+            isExpanded: true,
+            decoration: decoracaoFiltro(
+              label: 'Município',
+              hint: _carregandoMunicipios
+                  ? 'Carregando municípios...'
+                  : _estadoSelecionadoId == null
+                      ? 'Selecione primeiro o estado'
+                      : 'Selecione seu município',
+              icone: Icons.location_city,
+            ),
+            items: _municipios.map((municipio) {
+              return DropdownMenuItem<String>(
+                value: municipio.nome,
+                child: Text(municipio.nome),
+              );
+            }).toList(),
+            onChanged: _carregando ||
+                    _carregandoMunicipios ||
+                    _estadoSelecionadoId == null
+                ? null
+                : (valor) {
+                    setState(() {
+                      _municipioController.text = valor ?? '';
+                    });
+                  },
+          ),
+
+          if (_erroLocalidades != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _erroLocalidades!,
+              style: const TextStyle(
+                color: AppTheme.error,
+                fontSize: 12,
+              ),
             ),
           ],
-        ),
+
+          const SizedBox(height: 13),
+
+          DropdownButtonFormField<String>(
+            key: ValueKey(_categoriaSelecionada),
+            initialValue: _categoriaSelecionada,
+            isExpanded: true,
+            decoration: decoracaoFiltro(
+              label: 'Especialidade',
+              icone: Icons.handyman_outlined,
+            ),
+            items: [
+              const DropdownMenuItem<String>(
+                value: '',
+                child: Text('Todas as especialidades'),
+              ),
+              ..._categorias.map((categoria) {
+                return DropdownMenuItem<String>(
+                  value: categoria.nome,
+                  child: Text(categoria.nome),
+                );
+              }),
+            ],
+            onChanged: (valor) {
+              setState(() {
+                _categoriaSelecionada = valor ?? '';
+              });
+            },
+          ),
+
+          const SizedBox(height: 20),
+
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  onPressed: _carregando ? null : () => _buscar(),
+                  icon: const Icon(Icons.search),
+                  label: const Text('Buscar'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: _carregando ? null : _limparFiltros,
+                child: const Text('Limpar'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _construirResultados() {
     if (_erro != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            children: [
-              const Icon(
-                Icons.error_outline,
-                size: 45,
-                color: Colors.red,
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppTheme.border),
+        ),
+        child: Column(
+          children: [
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 48,
+              color: AppTheme.error,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Não foi possível carregar os resultados',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
               ),
-              const SizedBox(height: 12),
-              Text(
-                _erro!,
-                textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _erro!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 13,
               ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () => _buscar(),
-                child: const Text('Tentar novamente'),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: _carregando ? null : () => _buscar(),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Tentar novamente'),
+            ),
+          ],
         ),
       );
     }
@@ -367,27 +630,56 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
     final resultado = _resultado!;
 
     if (resultado.content.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: 36,
+        ),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppTheme.border),
+        ),
         child: Column(
           children: [
-            Icon(
-              Icons.search_off,
-              size: 55,
-              color: Colors.grey,
-            ),
-            SizedBox(height: 12),
-            Text(
-              'Nenhum profissional encontrado.',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppTheme.background,
+                borderRadius: BorderRadius.circular(50),
+              ),
+              child: const Icon(
+                Icons.search_off,
+                size: 38,
+                color: AppTheme.teal,
               ),
             ),
-            SizedBox(height: 6),
-            Text(
-              'Experimente alterar os filtros da pesquisa.',
+            const SizedBox(height: 16),
+            const Text(
+              'Nenhum profissional encontrado',
               textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Experimente alterar o município, o estado ou a especialidade.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _carregando ? null : _limparFiltros,
+              icon: const Icon(Icons.filter_alt_off_outlined),
+              label: const Text('Limpar filtros'),
             ),
           ],
         ),
@@ -397,42 +689,110 @@ class _BuscaProfissionaisScreenState extends State<BuscaProfissionaisScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '${resultado.totalElementos} profissional(is) encontrado(s)',
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.border),
           ),
-        ),
-        const SizedBox(height: 14),
-        ...resultado.content.map(_cartaoProfissional),
-        if (resultado.totalPaginas > 1) ...[
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Row(
             children: [
-              OutlinedButton.icon(
-                onPressed: resultado.temAnterior
-                    ? () => _buscar(
-                          pagina: resultado.pagina - 1,
-                        )
-                    : null,
-                icon: const Icon(Icons.chevron_left),
-                label: const Text('Anterior'),
+              Container(
+                width: 45,
+                height: 45,
+                decoration: BoxDecoration(
+                  color: AppTheme.background,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.groups_outlined,
+                  color: AppTheme.primary,
+                  size: 25,
+                ),
               ),
-              Text(
-                'Página ${resultado.pagina + 1} de ${resultado.totalPaginas}',
-              ),
-              OutlinedButton.icon(
-                onPressed: resultado.temProxima
-                    ? () => _buscar(
-                          pagina: resultado.pagina + 1,
-                        )
-                    : null,
-                icon: const Icon(Icons.chevron_right),
-                label: const Text('Próxima'),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${resultado.totalElementos} profissional(is)',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Encontrados para sua busca',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        ...resultado.content.map(_cartaoProfissional),
+
+        if (resultado.totalPaginas > 1) ...[
+          const SizedBox(height: 8),
+
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: resultado.temAnterior && !_carregando
+                      ? () => _buscar(
+                            pagina: resultado.pagina - 1,
+                          )
+                      : null,
+                  icon: const Icon(Icons.chevron_left),
+                  label: const Text('Anterior'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: resultado.temProxima && !_carregando
+                      ? () => _buscar(
+                            pagina: resultado.pagina + 1,
+                          )
+                      : null,
+                  icon: const Icon(Icons.chevron_right),
+                  label: const Text('Próxima'),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          Center(
+            child: Text(
+              'Página ${resultado.pagina + 1} de ${resultado.totalPaginas}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppTheme.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ],

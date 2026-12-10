@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../profissionais/domain/profissional_publico_detalhe.dart';
 import '../data/solicitacoes_service.dart';
 import '../domain/solicitacao_servico.dart';
+import '../../../core/theme/app_theme.dart';
 
 class CriarSolicitacaoScreen extends StatefulWidget {
   const CriarSolicitacaoScreen({
@@ -218,60 +219,119 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
     }
 
     return SizedBox(
-      height: 112,
+      height: 116,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _imagensSelecionadas.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final imagem = _imagensSelecionadas[index];
 
-          return SizedBox(
-            width: 100,
-            height: 100,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: FutureBuilder<Uint8List>(
+          return Container(
+            width: 108,
+            height: 108,
+            decoration: BoxDecoration(
+              color: AppTheme.background,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  FutureBuilder<Uint8List>(
                     future: imagem.readAsBytes(),
                     builder: (context, snapshot) {
                       if (!snapshot.hasData) {
                         return const Center(
-                          child: CircularProgressIndicator(),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
                         );
                       }
 
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.memory(
-                          snapshot.data!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) {
-                            return const Icon(Icons.broken_image);
-                          },
-                        ),
+                      return Image.memory(
+                        snapshot.data!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) {
+                          return const Center(
+                            child: Icon(
+                              Icons.broken_image_outlined,
+                              color: AppTheme.textSecondary,
+                              size: 30,
+                            ),
+                          );
+                        },
                       );
                     },
                   ),
-                ),
-                Positioned(
-                  top: 2,
-                  right: 2,
-                  child: IconButton(
-                    visualDensity: VisualDensity.compact,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.black54,
-                      foregroundColor: Colors.white,
+
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: Material(
+                      color: Colors.black54,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _enviando
+                            ? null
+                            : () => _removerImagem(index),
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(
+                            Icons.close,
+                            color: Colors.white,
+                            size: 17,
+                          ),
+                        ),
+                      ),
                     ),
-                    onPressed: _enviando ? null : () => _removerImagem(index),
-                    icon: const Icon(Icons.close, size: 18),
-                    tooltip: 'Remover imagem',
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
+      ),
+    );
+  }
+
+  InputDecoration _decoracaoCampo({
+    required String label,
+    String? hint,
+    required IconData icone,
+    bool alinharLabelComHint = false,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      alignLabelWithHint: alinharLabelComHint,
+      prefixIcon: Icon(
+        icone,
+        color: AppTheme.teal,
+      ),
+      filled: true,
+      fillColor: AppTheme.background,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 16,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: AppTheme.teal,
+          width: 1.5,
+        ),
       ),
     );
   }
@@ -289,39 +349,81 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Profissional selecionado',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: AppTheme.background,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.engineering_outlined,
+                          color: AppTheme.primary,
+                          size: 21,
+                        ),
                       ),
+                      const SizedBox(width: 11),
+                      const Expanded(
+                        child: Text(
+                          'Profissional selecionado',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.check_circle,
+                        color: AppTheme.success,
+                        size: 21,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(13),
+                    decoration: BoxDecoration(
+                      color: AppTheme.background,
+                      borderRadius: BorderRadius.circular(13),
                     ),
-                    const SizedBox(height: 12),
-                    Row(
+                    child: Row(
                       children: [
                         const CircleAvatar(
-                          child: Icon(Icons.engineering),
+                          radius: 25,
+                          backgroundColor: AppTheme.primary,
+                          child: Icon(
+                            Icons.person_outline,
+                            color: Colors.white,
+                            size: 27,
+                          ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 13),
                         Expanded(
                           child: Text(
                             profissional.nome,
                             style: const TextStyle(
-                              fontWeight: FontWeight.w600,
                               fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textPrimary,
                             ),
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
@@ -332,10 +434,9 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _categoriaId,
-              decoration: const InputDecoration(
-                labelText: 'Categoria do serviço',
-                prefixIcon: Icon(Icons.handyman_outlined),
-                border: OutlineInputBorder(),
+              decoration: _decoracaoCampo(
+                label: 'Categoria do serviço',
+                icone: Icons.handyman_outlined,
               ),
               items: profissional.categorias.map((categoria) {
                 return DropdownMenuItem<String>(
@@ -363,13 +464,11 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
               enabled: !_enviando,
               maxLines: 5,
               maxLength: 5000,
-              decoration: const InputDecoration(
-                labelText: 'Descreva o serviço',
-                hintText: 'Explique o que precisa ser feito, '
-                    'medidas, materiais e outros detalhes...',
-                alignLabelWithHint: true,
-                prefixIcon: Icon(Icons.description_outlined),
-                border: OutlineInputBorder(),
+              decoration: _decoracaoCampo(
+                label: 'Descreva o serviço',
+                hint: 'Explique o que precisa ser feito, medidas, materiais e outros detalhes...',
+                icone: Icons.description_outlined,
+                alinharLabelComHint: true,
               ),
               validator: (valor) {
                 if (valor == null || valor.trim().isEmpty) {
@@ -389,11 +488,10 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
               enabled: !_enviando,
               maxLines: 2,
               maxLength: 1000,
-              decoration: const InputDecoration(
-                labelText: 'Local do serviço',
-                hintText: 'Rua, bairro, município e referência',
-                prefixIcon: Icon(Icons.location_on_outlined),
-                border: OutlineInputBorder(),
+              decoration: _decoracaoCampo(
+                label: 'Local do serviço',
+                hint: 'Rua, bairro, município e referência',
+                icone: Icons.location_on_outlined,
               ),
               validator: (valor) {
                 if (valor == null || valor.trim().isEmpty) {
@@ -404,26 +502,95 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
               },
             ),
             const SizedBox(height: 24),
-            Row(
-              children: [
-                const Icon(Icons.photo_library_outlined),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Fotos do serviço',
-                    style: Theme.of(context).textTheme.titleMedium,
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: AppTheme.background,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: const Icon(
+                          Icons.photo_library_outlined,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      const Expanded(
+                        child: Text(
+                          'Fotos do serviço',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${_imagensSelecionadas.length} selecionada(s)',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                Text(
-                  '${_imagensSelecionadas.length} selecionada(s)',
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 12,
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Adicione fotos para ajudar o profissional a entender melhor o trabalho. Até 5 MB por imagem.',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  _construirGaleriaSelecionada(),
+                  if (_imagensSelecionadas.isNotEmpty)
+                    const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 50),
+                        foregroundColor: AppTheme.primary,
+                        side: const BorderSide(color: AppTheme.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      onPressed: _enviando || _selecionandoImagens
+                          ? null
+                          : _selecionarImagens,
+                      icon: _selecionandoImagens
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.add_photo_alternate_outlined),
+                      label: Text(
+                        _selecionandoImagens
+                            ? 'Selecionando imagens...'
+                            : 'Adicionar fotos',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
+
+            const SizedBox(height: 20),
             Text(
               'Adicione fotos para ajudar o profissional '
               'a entender melhor o trabalho. Até 5 MB por imagem.',
@@ -454,35 +621,48 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Card(
-              color: Colors.blueGrey.shade50,
-              child: const Padding(
-                padding: EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      color: Colors.blueGrey,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Após enviar, o profissional receberá '
-                        'sua solicitação e poderá aceitar ou recusar. '
-                        'Você poderá acompanhar todo o andamento '
-                        'pelo ConectaObra.',
-                        style: TextStyle(height: 1.5),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.background,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    color: AppTheme.teal,
+                    size: 22,
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Após enviar, o profissional receberá sua solicitação e poderá aceitar ou recusar. Você poderá acompanhar todo o andamento pelo ConectaObra.',
+                      style: TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                        height: 1.5,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
             SizedBox(
-              height: 54,
+              height: 56,
+              width: double.infinity,
               child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
                 onPressed: _enviando || _selecionandoImagens
                     ? null
                     : _enviarSolicitacao,
@@ -500,6 +680,10 @@ class _CriarSolicitacaoScreenState extends State<CriarSolicitacaoScreen> {
                   _enviando
                       ? 'Enviando solicitação e fotos...'
                       : 'Enviar solicitação',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),

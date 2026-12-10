@@ -7,6 +7,8 @@ import '../domain/categoria_servico.dart';
 import 'dart:typed_data';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/config/api_config.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/network/localidades_service.dart';
 
 class EditarPerfilProfissionalScreen extends StatefulWidget {
   const EditarPerfilProfissionalScreen({
@@ -25,6 +27,7 @@ class _EditarPerfilProfissionalScreenState
     extends State<EditarPerfilProfissionalScreen> {
   final _formKey = GlobalKey<FormState>();
   final _service = ProfissionalPerfilService();
+  final _localidadesService = LocalidadesService();
 
   late final TextEditingController _descricaoController;
   late final TextEditingController _whatsappController;
@@ -32,17 +35,22 @@ class _EditarPerfilProfissionalScreenState
   late final TextEditingController _ufController;
 
   List<CategoriaServico> _categorias = [];
+  List<EstadoBrasil> _estados = [];
+  List<MunicipioBrasil> _municipios = [];
   final Set<String> _categoriasSelecionadas = {};
 
   final ImagePicker _imagePicker = ImagePicker();
 
   Uint8List? _imagemSelecionada;
+  int? _estadoSelecionadoId;
   String? _nomeImagemSelecionada;
+  String? _erroLocalidades;
   String? _fotoUrlAtual;
 
   bool _enviandoFoto = false;
   bool _carregando = true;
   bool _salvando = false;
+  bool _carregandoMunicipios = false;
 
   String? _erro;
 
@@ -84,6 +92,7 @@ class _EditarPerfilProfissionalScreenState
     _municipioController.dispose();
     _ufController.dispose();
     _service.close();
+    _localidadesService.close();
 
     super.dispose();
   }
@@ -92,10 +101,63 @@ class _EditarPerfilProfissionalScreenState
     try {
       final categorias = await _service.listarCategorias();
 
+      var estados = <EstadoBrasil>[];
+      var municipios = <MunicipioBrasil>[];
+
+      int? estadoId;
+      String? erroLocalidades;
+
+      try {
+        estados = await _localidadesService.listarEstados();
+
+        final ufAtual = _ufController.text.trim().toUpperCase();
+
+        for (final estado in estados) {
+          if (estado.sigla == ufAtual) {
+            estadoId = estado.id;
+            break;
+          }
+        }
+
+        if (estadoId != null) {
+          municipios = await _localidadesService.listarMunicipios(
+            estadoId,
+          );
+
+          final municipioAtual = _municipioController.text.trim();
+
+          final municipioExiste = municipios.any(
+            (item) =>
+                item.nome.toLowerCase() == municipioAtual.toLowerCase(),
+          );
+
+          if (municipioAtual.isNotEmpty && !municipioExiste) {
+            municipios.insert(
+              0,
+              MunicipioBrasil(
+                id: -1,
+                nome: municipioAtual,
+              ),
+            );
+          }
+        } else {
+          _ufController.clear();
+          _municipioController.clear();
+        }
+      } catch (_) {
+        erroLocalidades =
+            'Não foi possível carregar estados e municípios. '
+            'Verifique sua conexão.';
+      }
+
       if (!mounted) return;
 
       setState(() {
         _categorias = categorias.where((c) => c.ativa).toList();
+        _estados = estados;
+        _municipios = municipios;
+        _estadoSelecionadoId = estadoId;
+        _erroLocalidades = erroLocalidades;
         _carregando = false;
       });
     } catch (_) {
@@ -210,6 +272,50 @@ class _EditarPerfilProfissionalScreenState
     });
   }
 
+  Future<void> _selecionarEstado(int? id) async {
+    if (id == null) return;
+
+    final estado = _estados.firstWhere(
+      (item) => item.id == id,
+    );
+
+    setState(() {
+      _estadoSelecionadoId = estado.id;
+      _ufController.text = estado.sigla;
+
+      _municipioController.clear();
+      _municipios = [];
+
+      _carregandoMunicipios = true;
+      _erroLocalidades = null;
+    });
+
+    try {
+      final municipios = await _localidadesService.listarMunicipios(
+        estado.id,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _municipios = municipios;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _erroLocalidades =
+            'Não foi possível carregar os municípios deste estado.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _carregandoMunicipios = false;
+        });
+      }
+    }
+  }
+
   Future<void> _salvar() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -262,77 +368,169 @@ class _EditarPerfilProfissionalScreenState
   }
 
   Widget _construirSecaoFoto() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Text(
-              'Foto de perfil',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            _construirFotoPerfil(),
-            const SizedBox(height: 12),
-            Text(
-              _imagemSelecionada != null
-                  ? 'Prévia da nova fotografia'
-                  : 'Sua fotografia profissional',
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _enviandoFoto || _salvando
-                      ? null
-                      : () => _selecionarFoto(ImageSource.gallery),
-                  icon: const Icon(Icons.photo_library_outlined),
-                  label: const Text('Galeria'),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.background,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _enviandoFoto || _salvando
-                      ? null
-                      : () => _selecionarFoto(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Câmera'),
+                child: const Icon(
+                  Icons.camera_alt_outlined,
+                  color: AppTheme.primary,
                 ),
-              ],
-            ),
-            if (_imagemSelecionada != null) ...[
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _enviandoFoto ? null : _enviarFoto,
-                  icon: _enviandoFoto
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.cloud_upload_outlined),
-                  label: Text(
-                    _enviandoFoto
-                        ? 'Enviando fotografia...'
-                        : 'Enviar nova fotografia',
-                  ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Foto de perfil',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Sua identidade profissional',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
-            const SizedBox(height: 8),
-            Text(
-              'JPG, PNG ou WEBP. Tamanho máximo: 5 MB.',
-              style: Theme.of(context).textTheme.bodySmall,
-              textAlign: TextAlign.center,
+          ),
+
+          const SizedBox(height: 24),
+
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: const BoxDecoration(
+              color: AppTheme.gold,
+              shape: BoxShape.circle,
+            ),
+            child: _construirFotoPerfil(),
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            _imagemSelecionada != null
+                ? 'Prévia da nova fotografia'
+                : 'Sua fotografia profissional',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  foregroundColor: AppTheme.primary,
+                  side: const BorderSide(color: AppTheme.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: _enviandoFoto || _salvando
+                    ? null
+                    : () => _selecionarFoto(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined),
+                label: const Text('Galeria'),
+              ),
+
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  foregroundColor: AppTheme.primary,
+                  side: const BorderSide(color: AppTheme.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: _enviandoFoto || _salvando
+                    ? null
+                    : () => _selecionarFoto(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt_outlined),
+                label: const Text('Câmera'),
+              ),
+            ],
+          ),
+
+          if (_imagemSelecionada != null) ...[
+            const SizedBox(height: 18),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: _enviandoFoto ? null : _enviarFoto,
+                icon: _enviandoFoto
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.cloud_upload_outlined),
+                label: Text(
+                  _enviandoFoto
+                      ? 'Enviando fotografia...'
+                      : 'Enviar nova fotografia',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ),
           ],
-        ),
+
+          const SizedBox(height: 14),
+
+          const Text(
+            'Formatos JPG, PNG ou WEBP. Tamanho máximo: 5 MB.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -369,13 +567,58 @@ class _EditarPerfilProfissionalScreenState
   }
 
   Widget _fotoPadrao() {
-    return CircleAvatar(
-      radius: 60,
-      backgroundColor: Colors.blueGrey.shade100,
-      child: Icon(
-        Icons.person,
+    return Container(
+      width: 120,
+      height: 120,
+      decoration: BoxDecoration(
+        color: AppTheme.background,
+        shape: BoxShape.circle,
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: const Icon(
+        Icons.person_outline,
         size: 65,
-        color: Colors.blueGrey.shade700,
+        color: AppTheme.teal,
+      ),
+    );
+  }
+
+  InputDecoration _decoracaoCampo({
+    required String label,
+    String? hint,
+    required IconData icone,
+    bool alinharLabelComHint = false,
+    String? prefixText,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      alignLabelWithHint: alinharLabelComHint,
+      prefixIcon: Icon(
+        icone,
+        color: AppTheme.teal,
+      ),
+      prefixText: prefixText,
+      filled: true,
+      fillColor: AppTheme.background,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 16,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: AppTheme.teal,
+          width: 1.5,
+        ),
       ),
     );
   }
@@ -388,38 +631,85 @@ class _EditarPerfilProfissionalScreenState
       ),
       body: _construirConteudo(),
       bottomNavigationBar: _carregando
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: SizedBox(
-                  height: 50,
-                  child: ElevatedButton.icon(
-                    onPressed: _salvando || _erro != null ? null : _salvar,
-                    icon: _salvando
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(
-                      _salvando ? 'Salvando...' : 'Salvar alterações',
-                    ),
+      ? null
+      : SafeArea(
+          top: false,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            decoration: const BoxDecoration(
+              color: AppTheme.surface,
+              border: Border(
+                top: BorderSide(color: AppTheme.border),
+              ),
+            ),
+            child: SizedBox(
+              height: 54,
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: AppTheme.border,
+                  disabledForegroundColor: AppTheme.textSecondary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: _salvando || _erro != null
+                    ? null
+                    : _salvar,
+                icon: _salvando
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(
+                  _salvando
+                      ? 'Salvando alterações...'
+                      : 'Salvar alterações',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
             ),
+          ),
+        ),
     );
   }
 
   Widget _construirConteudo() {
     if (_carregando) {
       return const Center(
-        child: CircularProgressIndicator(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 42,
+              height: 42,
+              child: CircularProgressIndicator(
+                color: AppTheme.teal,
+                strokeWidth: 3,
+              ),
+            ),
+            SizedBox(height: 16),
+            Text(
+              'Carregando especialidades...',
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       );
     }
 
@@ -427,9 +717,51 @@ class _EditarPerfilProfissionalScreenState
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            _erro!,
-            textAlign: TextAlign.center,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                  child: const Icon(
+                    Icons.cloud_off_outlined,
+                    color: AppTheme.error,
+                    size: 38,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Não foi possível carregar as especialidades',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _erro!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.5,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -451,23 +783,22 @@ class _EditarPerfilProfissionalScreenState
             controller: _descricaoController,
             maxLines: 4,
             maxLength: 5000,
-            decoration: const InputDecoration(
-              labelText: 'Descrição profissional',
-              hintText: 'Conte um pouco sobre seus serviços...',
-              border: OutlineInputBorder(),
-              alignLabelWithHint: true,
+            decoration: _decoracaoCampo(
+              label: 'Descrição profissional',
+              hint: 'Conte um pouco sobre seus serviços...',
+              icone: Icons.description_outlined,
+              alinharLabelComHint: true,
             ),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: _whatsappController,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'WhatsApp',
-              hintText: '(84) 99999-9999',
-              prefixIcon: Icon(Icons.phone_outlined),
+            decoration: _decoracaoCampo(
+              label: 'WhatsApp',
+              hint: '(84) 99999-9999',
+              icone: Icons.phone_outlined,
               prefixText: '+55 ',
-              border: OutlineInputBorder(),
             ),
             validator: (valor) {
               final numeros = (valor ?? '').replaceAll(
@@ -487,63 +818,164 @@ class _EditarPerfilProfissionalScreenState
             },
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _municipioController,
-            maxLength: 120,
-            decoration: const InputDecoration(
-              labelText: 'Município',
-              prefixIcon: Icon(Icons.location_city),
-              border: OutlineInputBorder(),
+          DropdownButtonFormField<int>(
+            key: ValueKey(_estadoSelecionadoId),
+            initialValue: _estadoSelecionadoId,
+            isExpanded: true,
+            decoration: _decoracaoCampo(
+              label: 'Estado',
+              hint: 'Selecione seu estado',
+              icone: Icons.map_outlined,
             ),
+            items: _estados.map((estado) {
+              return DropdownMenuItem<int>(
+                value: estado.id,
+                child: Text('${estado.nome} (${estado.sigla})'),
+              );
+            }).toList(),
+            onChanged: _salvando || _estados.isEmpty
+                ? null
+                : (valor) {
+                    _selecionarEstado(valor);
+                  },
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _ufController,
-            textCapitalization: TextCapitalization.characters,
-            maxLength: 2,
-            decoration: const InputDecoration(
-              labelText: 'UF',
-              hintText: 'RN',
-              prefixIcon: Icon(Icons.map_outlined),
-              border: OutlineInputBorder(),
+         
+          DropdownButtonFormField<String>(
+            key: ValueKey(
+              '$_estadoSelecionadoId-${_municipioController.text}',
             ),
-            validator: (valor) {
-              final texto = valor?.trim() ?? '';
-
-              if (texto.isEmpty) return null;
-
-              if (!RegExp(r'^[a-zA-Z]{2}$').hasMatch(texto)) {
-                return 'Informe uma UF com duas letras.';
-              }
-
-              return null;
-            },
+            initialValue: _municipios.any(
+              (item) => item.nome == _municipioController.text.trim(),
+            )
+                ? _municipioController.text.trim()
+                : null,
+            isExpanded: true,
+            decoration: _decoracaoCampo(
+              label: 'Município',
+              hint: _carregandoMunicipios
+                  ? 'Carregando municípios...'
+                  : _estadoSelecionadoId == null
+                      ? 'Selecione primeiro o estado'
+                      : 'Selecione seu município',
+              icone: Icons.location_city,
+            ),
+            items: _municipios.map((municipio) {
+              return DropdownMenuItem<String>(
+                value: municipio.nome,
+                child: Text(municipio.nome),
+              );
+            }).toList(),
+            onChanged: _salvando ||
+                    _carregandoMunicipios ||
+                    _estadoSelecionadoId == null
+                ? null
+                : (valor) {
+                    setState(() {
+                      _municipioController.text = valor ?? '';
+                    });
+                  },
           ),
+
+          if (_erroLocalidades != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _erroLocalidades!,
+              style: const TextStyle(
+                color: AppTheme.error,
+                fontSize: 12,
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
-          Text(
+          const Text(
             'Minhas especialidades',
-            style: Theme.of(context).textTheme.titleLarge,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textPrimary,
+            ),
           ),
-          const SizedBox(height: 8),
+
+          const SizedBox(height: 6),
+
           const Text(
             'Selecione os serviços que você oferece.',
+            style: TextStyle(
+              fontSize: 13,
+              color: AppTheme.textSecondary,
+            ),
           ),
-          const SizedBox(height: 12),
-          ..._categorias.map((categoria) {
-            return CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(categoria.nome),
-              value: _categoriasSelecionadas.contains(categoria.id),
-              onChanged: _salvando
-                  ? null
-                  : (valor) {
-                      _alternarCategoria(
-                        categoria.id,
-                        valor ?? false,
+
+          const SizedBox(height: 14),
+
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 6,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: _categorias.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'Nenhuma especialidade disponível.',
+                      style: TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  )
+                : Column(
+                    children: _categorias.map((categoria) {
+                      final selecionada =
+                          _categoriasSelecionadas.contains(categoria.id);
+
+                      return CheckboxListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        dense: true,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: AppTheme.primary,
+                        value: selecionada,
+                        title: Text(
+                          categoria.nome,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: selecionada
+                                ? FontWeight.bold
+                                : FontWeight.w500,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        subtitle: selecionada
+                            ? const Text(
+                                'Especialidade selecionada',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.teal,
+                                ),
+                              )
+                            : null,
+                        onChanged: _salvando
+                            ? null
+                            : (valor) {
+                                _alternarCategoria(
+                                  categoria.id,
+                                  valor ?? false,
+                                );
+                              },
                       );
-                    },
-            );
-          }),
+                    }).toList(),
+                  ),
+          ),
         ],
       ),
     );

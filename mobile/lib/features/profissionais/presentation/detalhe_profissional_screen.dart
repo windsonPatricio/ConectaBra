@@ -13,6 +13,8 @@ import '../../solicitacoes/domain/solicitacao_servico.dart';
 import '../../solicitacoes/presentation/criar_solicitacao_screen.dart';
 import '../../solicitacoes/presentation/detalhe_solicitacao_screen.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 class DetalheProfissionalScreen extends StatefulWidget {
   const DetalheProfissionalScreen({
     super.key,
@@ -218,16 +220,25 @@ class _DetalheProfissionalScreenState extends State<DetalheProfissionalScreen> {
   Widget _construirFoto(String? fotoUrl) {
     final url = ApiConfig.resolverUrlImagem(fotoUrl);
 
-    if (url.isEmpty) {
-      return CircleAvatar(
-        radius: 65,
-        backgroundColor: Colors.blueGrey.shade100,
+    Widget fotoPadrao() {
+      return Container(
+        width: 130,
+        height: 130,
+        decoration: BoxDecoration(
+          color: AppTheme.background,
+          shape: BoxShape.circle,
+          border: Border.all(color: AppTheme.border),
+        ),
         child: const Icon(
-          Icons.person,
-          size: 75,
-          color: Colors.blueGrey,
+          Icons.person_outline,
+          size: 65,
+          color: AppTheme.teal,
         ),
       );
+    }
+
+    if (url.isEmpty) {
+      return fotoPadrao();
     }
 
     return ClipOval(
@@ -236,17 +247,7 @@ class _DetalheProfissionalScreenState extends State<DetalheProfissionalScreen> {
         width: 130,
         height: 130,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) {
-          return CircleAvatar(
-            radius: 65,
-            backgroundColor: Colors.blueGrey.shade100,
-            child: const Icon(
-              Icons.person,
-              size: 75,
-              color: Colors.blueGrey,
-            ),
-          );
-        },
+        errorBuilder: (_, __, ___) => fotoPadrao(),
       ),
     );
   }
@@ -258,6 +259,12 @@ class _DetalheProfissionalScreenState extends State<DetalheProfissionalScreen> {
   }) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
+      color: AppTheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppTheme.border),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -266,19 +273,33 @@ class _DetalheProfissionalScreenState extends State<DetalheProfissionalScreen> {
             Row(
               children: [
                 if (icone != null) ...[
-                  Icon(icone, size: 21),
-                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: AppTheme.background,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      icone,
+                      size: 20,
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
                 ],
-                Text(
-                  titulo,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    titulo,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             conteudo,
           ],
         ),
@@ -363,133 +384,251 @@ class _DetalheProfissionalScreenState extends State<DetalheProfissionalScreen> {
     Widget conteudo;
 
     if (_falhaCarregarAvaliacoes) {
-      conteudo = const Text(
-        'Não foi possível carregar as avaliações. '
-        'Atualize o perfil para tentar novamente.',
+      conteudo = Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppTheme.background,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Row(
+          children: [
+            Icon(
+              Icons.info_outline,
+              color: AppTheme.warning,
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Não foi possível carregar as avaliações. '
+                'Atualize o perfil para tentar novamente.',
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
       );
     } else if (resumo == null) {
       conteudo = const Center(
         child: CircularProgressIndicator(),
       );
     } else if (resumo.totalAvaliacoes == 0) {
-      conteudo = const Text(
-        'Este profissional ainda não recebeu avaliações.',
-        style: TextStyle(height: 1.5),
+      conteudo = Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: AppTheme.background,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: const Column(
+          children: [
+            Icon(
+              Icons.star_outline,
+              size: 42,
+              color: AppTheme.gold,
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Ainda sem avaliações',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Este profissional ainda não recebeu avaliações dos clientes.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+          ],
+        ),
       );
     } else {
       conteudo = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                resumo.media.toStringAsFixed(1),
-                style: const TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: List.generate(5, (index) {
-                        final posicao = index + 1;
-
-                        IconData icone;
-
-                        if (resumo.media >= posicao) {
-                          icone = Icons.star;
-                        } else if (resumo.media >= posicao - 0.5) {
-                          icone = Icons.star_half;
-                        } else {
-                          icone = Icons.star_border;
-                        }
-
-                        return Icon(
-                          icone,
-                          color: Colors.amber,
-                          size: 23,
-                        );
-                      }),
-                    ),
-                    Text(
-                      '${resumo.totalAvaliacoes} '
-                      '${resumo.totalAvaliacoes == 1 ? 'avaliação' : 'avaliações'}',
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 28),
-          ...resumo.avaliacoes.asMap().entries.map((entry) {
-            final index = entry.key;
-            final avaliacao = entry.value;
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.background,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
               children: [
-                if (index > 0) const Divider(height: 24),
-                Row(
-                  children: [
-                    ...List.generate(5, (estrela) {
-                      return Icon(
-                        estrela < avaliacao.nota
-                            ? Icons.star
-                            : Icons.star_border,
-                        color: Colors.amber,
-                        size: 20,
-                      );
-                    }),
-                    const Spacer(),
-                    Text(
-                      _formatarDataAvaliacao(avaliacao.criadaEm),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
-                      ),
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    resumo.media.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primary,
                     ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  avaliacao.comentario?.isNotEmpty == true
-                      ? avaliacao.comentario!
-                      : 'Avaliação sem comentário.',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: List.generate(5, (index) {
+                          final posicao = index + 1;
+
+                          IconData icone;
+
+                          if (resumo.media >= posicao) {
+                            icone = Icons.star;
+                          } else if (resumo.media >= posicao - 0.5) {
+                            icone = Icons.star_half;
+                          } else {
+                            icone = Icons.star_border;
+                          }
+
+                          return Icon(
+                            icone,
+                            color: AppTheme.gold,
+                            size: 21,
+                          );
+                        }),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        '${resumo.totalAvaliacoes} '
+                        '${resumo.totalAvaliacoes == 1 ? 'avaliação' : 'avaliações'}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      const Text(
+                        'Média das avaliações',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          const Text(
+            'Comentários dos clientes',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          ...resumo.avaliacoes.map((avaliacao) {
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.background,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(5, (estrela) {
+                          return Icon(
+                            estrela < avaliacao.nota
+                                ? Icons.star
+                                : Icons.star_border,
+                            color: AppTheme.gold,
+                            size: 19,
+                          );
+                        }),
+                      ),
+                      Text(
+                        _formatarDataAvaliacao(avaliacao.criadaEm),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    avaliacao.comentario?.isNotEmpty == true
+                        ? avaliacao.comentario!
+                        : 'Avaliação sem comentário.',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
             );
           }),
+
           if (resumo.totalPaginas > 1) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Exibindo ${resumo.avaliacoes.length} '
-              'de ${resumo.totalAvaliacoes} avaliações.',
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
+            const SizedBox(height: 4),
+            Center(
+              child: Text(
+                'Exibindo ${resumo.avaliacoes.length} '
+                'de ${resumo.totalAvaliacoes} avaliações',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
               ),
             ),
           ],
+
           if (resumo.temMais) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed:
-                    _carregandoMaisAvaliacoes ? null : _carregarMaisAvaliacoes,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  foregroundColor: AppTheme.primary,
+                  side: const BorderSide(color: AppTheme.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: _carregandoMaisAvaliacoes
+                    ? null
+                    : _carregarMaisAvaliacoes,
                 icon: _carregandoMaisAvaliacoes
                     ? const SizedBox(
                         width: 18,
@@ -569,48 +708,108 @@ class _DetalheProfissionalScreenState extends State<DetalheProfissionalScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  _construirFoto(profissional.fotoUrl),
-                  const SizedBox(height: 16),
-                  Text(
-                    profissional.nome,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 12),
-                  Chip(
-                    avatar: const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
-                      size: 18,
-                    ),
-                    label: const Text('Perfil ativo'),
-                  ),
-                  if (localizacao.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          color: Colors.grey,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 5),
-                        Flexible(
-                          child: Text(localizacao),
-                        ),
-                      ],
-                    ),
-                  ],
+          Container(
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.navy,
+                  AppTheme.primary,
                 ],
               ),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x22123449),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.gold,
+                    shape: BoxShape.circle,
+                  ),
+                  child: _construirFoto(profissional.fotoUrl),
+                ),
+                const SizedBox(height: 18),
+
+                Text(
+                  profissional.nome,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0x26FFFFFF),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                      color: const Color(0x40FFFFFF),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.verified_rounded,
+                        size: 17,
+                        color: AppTheme.gold,
+                      ),
+                      SizedBox(width: 7),
+                      Text(
+                        'Perfil ativo',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (localizacao.isNotEmpty) ...[
+                  const SizedBox(height: 15),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        color: Color(0xCCFFFFFF),
+                        size: 19,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          localizacao,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xE6FFFFFF),
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
           ),
           _construirCartao(
@@ -670,39 +869,65 @@ class _DetalheProfissionalScreenState extends State<DetalheProfissionalScreen> {
               height: 54,
               width: double.infinity,
               child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
                 onPressed: _solicitarServico,
                 icon: const Icon(Icons.assignment_outlined),
-                label: const Text('Solicitar serviço'),
+                label: const Text(
+                  'Solicitar serviço',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ),
           ],
           const SizedBox(height: 8),
-          SizedBox(
-            height: 54,
-            child: ElevatedButton.icon(
-              onPressed: !telefoneDisponivel || _abrindoWhatsApp
-                  ? null
-                  : _abrirWhatsApp,
-              icon: _abrindoWhatsApp
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(Icons.chat_outlined),
-              label: Text(
-                _abrindoWhatsApp
-                    ? 'Abrindo WhatsApp...'
-                    : 'Conversar pelo WhatsApp',
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF16834B),
-                foregroundColor: Colors.white,
+            SizedBox(
+              height: 54,
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: !telefoneDisponivel || _abrindoWhatsApp
+                    ? null
+                    : _abrirWhatsApp,
+                icon: _abrindoWhatsApp
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.chat_outlined),
+                label: Text(
+                  _abrindoWhatsApp
+                      ? 'Abrindo WhatsApp...'
+                      : 'Conversar pelo WhatsApp',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF16834B),
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: AppTheme.border,
+                  disabledForegroundColor: AppTheme.textSecondary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 20),
         ],
       ),

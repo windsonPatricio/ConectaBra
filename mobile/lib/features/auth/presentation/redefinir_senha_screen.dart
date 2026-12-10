@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../data/auth_service.dart';
 import '../../../core/network/api_client.dart';
 import 'login_screen.dart';
+import '../../../core/theme/app_theme.dart';
 
 class RedefinirSenhaScreen extends StatefulWidget {
   const RedefinirSenhaScreen({
@@ -129,10 +130,50 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
     );
   }
 
+  InputDecoration _decoracaoCampo({
+    required String label,
+    required IconData icone,
+    String? hint,
+    String? helperText,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      helperText: helperText,
+      prefixIcon: Icon(
+        icone,
+        color: AppTheme.teal,
+      ),
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: AppTheme.background,
+      counterText: '',
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 16,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppTheme.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: AppTheme.teal,
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-
+    
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nova senha'),
@@ -148,34 +189,71 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.password_outlined,
-                      size: 64,
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Redefinir sua senha',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 22,
+                        vertical: 28,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppTheme.navy,
+                            AppTheme.primary,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: const BoxDecoration(
+                              color: AppTheme.gold,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.password_outlined,
+                              size: 38,
+                              color: AppTheme.navy,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Redefinir sua senha',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Informe o código de recuperação enviado para:',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFFE2E8ED),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            widget.email,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.gold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Informe o código enviado para:',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      widget.email,
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
 
+                    const SizedBox(height: 28),
                     TextFormField(
                       controller: _codigoController,
                       keyboardType: TextInputType.number,
@@ -186,12 +264,10 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
                       ],
                       maxLength: 6,
                       enabled: !_carregando,
-                      decoration: const InputDecoration(
-                        labelText: 'Código de recuperação',
-                        hintText: '000000',
-                        prefixIcon: Icon(Icons.pin_outlined),
-                        border: OutlineInputBorder(),
-                        counterText: '',
+                      decoration: _decoracaoCampo(
+                        label: 'Código de recuperação',
+                        hint: '000000',
+                        icone: Icons.pin_outlined,
                       ),
                       validator: (valor) {
                         if (valor == null || valor.isEmpty) {
@@ -212,11 +288,10 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
                       obscureText: !_mostrarSenha,
                       textInputAction: TextInputAction.next,
                       enabled: !_carregando,
-                      decoration: InputDecoration(
-                        labelText: 'Nova senha',
+                      decoration: _decoracaoCampo(
+                        label: 'Nova senha',
+                        icone: Icons.lock_outline,
                         helperText: 'Utilize pelo menos 8 caracteres.',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           onPressed: () {
                             setState(() {
@@ -254,23 +329,22 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _redefinirSenha(),
                       enabled: !_carregando,
-                      decoration: InputDecoration(
-                        labelText: 'Confirmar nova senha',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              _mostrarConfirmacao = !_mostrarConfirmacao;
-                            });
-                          },
-                          icon: Icon(
-                            _mostrarConfirmacao
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
+                     decoration: _decoracaoCampo(
+                      label: 'Confirmar nova senha',
+                      icone: Icons.lock_outline,
+                      suffixIcon: IconButton(
+                        onPressed: () {
+                          setState(() {
+                            _mostrarConfirmacao = !_mostrarConfirmacao;
+                          });
+                        },
+                        icon: Icon(
+                          _mostrarConfirmacao
+                              ? Icons.visibility_off
+                              : Icons.visibility,
                         ),
                       ),
+                    ),
                       validator: (valor) {
                         if (valor == null || valor.isEmpty) {
                           return 'Confirme sua nova senha.';
@@ -287,23 +361,41 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
                     const SizedBox(height: 28),
 
                     SizedBox(
-                      height: 52,
+                      height: 56,
                       child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: AppTheme.border,
+                          disabledForegroundColor: AppTheme.textSecondary,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
                         onPressed: _carregando ? null : _redefinirSenha,
                         child: _carregando
                             ? const SizedBox(
-                                height: 24,
-                                width: 24,
+                                height: 23,
+                                width: 23,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'ALTERAR SENHA',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                            : const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.lock_reset_outlined),
+                                  SizedBox(width: 10),
+                                  Text(
+                                    'ALTERAR SENHA',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
                               ),
                       ),
                     ),
@@ -311,6 +403,12 @@ class _RedefinirSenhaScreenState extends State<RedefinirSenhaScreen> {
                     const SizedBox(height: 12),
 
                     TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.primary,
+                        textStyle: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       onPressed: _carregando
                           ? null
                           : () => Navigator.of(context).pop(),

@@ -6,6 +6,8 @@ import '../../solicitacoes/presentation/detalhe_solicitacao_screen.dart';
 import '../data/notificacoes_service.dart';
 import '../domain/notificacao.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 class NotificacoesScreen extends StatefulWidget {
   const NotificacoesScreen({super.key});
 
@@ -285,68 +287,134 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
     final abrindo = _abrindoId == notificacao.id;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      color: naoLida
-          ? Theme.of(context).colorScheme.primaryContainer.withValues(
-                alpha: 0.35,
-              )
-          : null,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 8,
+      margin: const EdgeInsets.only(bottom: 12),
+      color: naoLida ? AppTheme.background : AppTheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: naoLida
+              ? AppTheme.teal.withValues(alpha: 0.25)
+              : AppTheme.border,
         ),
-        leading: CircleAvatar(
-          backgroundColor: naoLida
-              ? Theme.of(context).colorScheme.primaryContainer
-              : Colors.grey.shade200,
-          child: Icon(
-            _iconeNotificacao(notificacao.tipo),
-            color: naoLida
-                ? Theme.of(context).colorScheme.primary
-                : Colors.grey.shade700,
-          ),
-        ),
-        title: Text(
-          notificacao.titulo,
-          style: TextStyle(
-            fontWeight: naoLida ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Column(
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: abrindo ? null : () => _abrirNotificacao(notificacao),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                notificacao.mensagem,
-                style: const TextStyle(height: 1.4),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                _formatarData(notificacao.criadaEm),
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontSize: 11,
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: naoLida
+                      ? AppTheme.primary
+                      : AppTheme.background,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  _iconeNotificacao(notificacao.tipo),
+                  color: naoLida
+                      ? Colors.white
+                      : AppTheme.teal,
+                  size: 23,
                 ),
               ),
+
+              const SizedBox(width: 13),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      notificacao.titulo,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: naoLida
+                            ? FontWeight.bold
+                            : FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+
+                    const SizedBox(height: 7),
+
+                    Text(
+                      notificacao.mensagem,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.access_time,
+                          size: 14,
+                          color: AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            _formatarData(notificacao.criadaEm),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        ),
+                        if (naoLida)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.gold.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              'NOVA',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.warning,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 8),
+
+              if (abrindo)
+                const SizedBox(
+                  width: 21,
+                  height: 21,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                )
+              else
+                const Icon(
+                  Icons.chevron_right,
+                  color: AppTheme.textSecondary,
+                  size: 21,
+                ),
             ],
           ),
         ),
-        trailing: abrindo
-            ? const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : naoLida
-                ? const Icon(
-                    Icons.circle,
-                    color: Colors.blue,
-                    size: 12,
-                  )
-                : const Icon(Icons.chevron_right),
-        onTap: abrindo ? null : () => _abrirNotificacao(notificacao),
       ),
     );
   }
@@ -362,25 +430,60 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline,
-                color: Colors.red,
-                size: 48,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _erro!,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _carregarInicial,
-                child: const Text('Tentar novamente'),
-              ),
-            ],
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(50),
+                  ),
+                  child: const Icon(
+                    Icons.cloud_off_outlined,
+                    color: AppTheme.error,
+                    size: 36,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Não foi possível carregar as notificações',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _erro!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _carregarInicial,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Tentar novamente'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -392,94 +495,163 @@ class _NotificacoesScreenState extends State<NotificacoesScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  const Icon(
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
                     Icons.notifications_active_outlined,
-                    size: 30,
+                    color: Colors.white,
+                    size: 27,
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Suas notificações',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Central de notificações',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
                         ),
-                        Text(
-                          _naoLidas == 0
-                              ? 'Você está em dia!'
-                              : 'Você tem $_naoLidas '
-                                  '${_naoLidas == 1 ? 'notificação não lida' : 'notificações não lidas'}.',
-                          style: TextStyle(
-                            color: Colors.grey.shade700,
-                            fontSize: 13,
-                          ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        _naoLidas == 0
+                            ? 'Você está em dia!'
+                            : 'Você tem $_naoLidas '
+                                '${_naoLidas == 1 ? 'notificação não lida' : 'notificações não lidas'}.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.4,
+                          color: AppTheme.textSecondary,
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (_naoLidas > 0) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 34),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 9,
                     ),
-                  ),
-                  if (_naoLidas > 0)
-                    CircleAvatar(
-                      radius: 16,
-                      child: Text(
-                        '$_naoLidas',
-                        style: const TextStyle(fontSize: 12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.gold,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      _naoLidas > 99 ? '99+' : '$_naoLidas',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppTheme.navy,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
                       ),
                     ),
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
           if (_naoLidas > 0) ...[
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _marcandoTodas ? null : _marcarTodasComoLidas,
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  foregroundColor: AppTheme.primary,
+                  side: const BorderSide(color: AppTheme.border),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+                onPressed: _marcandoTodas
+                    ? null
+                    : _marcarTodasComoLidas,
                 icon: _marcandoTodas
                     ? const SizedBox(
-                        width: 16,
-                        height: 16,
+                        width: 18,
+                        height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                         ),
                       )
                     : const Icon(Icons.done_all),
                 label: Text(
-                  _marcandoTodas ? 'Atualizando...' : 'Marcar todas como lidas',
+                  _marcandoTodas
+                      ? 'Atualizando notificações...'
+                      : 'Marcar todas como lidas',
                 ),
               ),
             ),
           ],
           const SizedBox(height: 8),
           if (_notificacoes.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 60),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 18),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 38,
+              ),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppTheme.border),
+              ),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.notifications_none,
-                    size: 58,
-                    color: Colors.grey,
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Nenhuma notificação por enquanto.',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: AppTheme.background,
+                      borderRadius: BorderRadius.circular(50),
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      size: 42,
+                      color: AppTheme.teal,
                     ),
                   ),
-                  SizedBox(height: 5),
-                  Text(
-                    'Quando houver novidades, elas aparecerão aqui.',
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Tudo tranquilo por aqui!',
                     textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Você ainda não possui notificações. '
+                    'Quando houver novidades sobre seus serviços, '
+                    'elas aparecerão aqui.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: AppTheme.textSecondary,
+                    ),
                   ),
                 ],
               ),

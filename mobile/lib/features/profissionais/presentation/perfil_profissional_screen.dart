@@ -6,6 +6,8 @@ import '../data/profissional_perfil_service.dart';
 import '../domain/perfil_profissional.dart';
 import 'editar_perfil_profissional_screen.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 
 
 class PerfilProfissionalScreen extends StatefulWidget {
@@ -155,12 +157,23 @@ class _PerfilProfissionalScreenState extends State<PerfilProfissionalScreen> {
     required String valor,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icone, color: Colors.blueGrey),
-          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppTheme.background,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(
+              icone,
+              color: AppTheme.teal,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 13),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,15 +182,18 @@ class _PerfilProfissionalScreenState extends State<PerfilProfissionalScreen> {
                   titulo,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: Colors.grey,
+                    color: AppTheme.textSecondary,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 5),
                 Text(
                   valor,
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                    color: AppTheme.textPrimary,
                   ),
                 ),
               ],
@@ -211,39 +227,95 @@ class _PerfilProfissionalScreenState extends State<PerfilProfissionalScreen> {
   }
 
   Widget _construirConteudo() {
-    if (_carregando) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
-    }
+   if (_carregando) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 42,
+            height: 42,
+            child: CircularProgressIndicator(
+              color: AppTheme.teal,
+              strokeWidth: 3,
+            ),
+          ),
+          SizedBox(height: 16),
+          Text(
+            'Carregando seu perfil...',
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
     if (_erro != null) {
-      return Center(
-        child: Padding(
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Container(
+          width: double.infinity,
           padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.border),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.error_outline,
-                size: 50,
-                color: Colors.red,
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppTheme.background,
+                  borderRadius: BorderRadius.circular(50),
+                ),
+                child: const Icon(
+                  Icons.cloud_off_outlined,
+                  color: AppTheme.error,
+                  size: 38,
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
+              const Text(
+                'Não foi possível carregar seu perfil',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
               Text(
                 _erro!,
                 textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: AppTheme.textSecondary,
+                ),
               ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _carregarPerfil,
-                child: const Text('Tentar novamente'),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _carregarPerfil,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Tentar novamente'),
+                ),
               ),
             ],
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
 
     final perfil = _perfil!;
 
@@ -258,101 +330,232 @@ class _PerfilProfissionalScreenState extends State<PerfilProfissionalScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  _construirFoto(),
-                  const SizedBox(height: 16),
-                  Text(
-                    perfil.nome,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          Container(
+            padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.navy,
+                  AppTheme.primary,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x22123449),
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: AppTheme.gold,
+                    shape: BoxShape.circle,
+                  ),
+                  child: _construirFoto(),
+                ),
+                const SizedBox(height: 18),
+
+                Text(
+                  perfil.nome,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+
+                const SizedBox(height: 15),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _corSituacao(perfil.situacao).withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(30),
+                    border: Border.all(
+                      color: _corSituacao(perfil.situacao).withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        color: _corSituacao(perfil.situacao),
+                        size: 11,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _textoSituacao(perfil.situacao),
+                        style: TextStyle(
+                          color: _corSituacao(perfil.situacao),
                           fontWeight: FontWeight.bold,
+                          fontSize: 13,
                         ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 10),
-                  Chip(
-                    avatar: Icon(
-                      Icons.circle,
-                      color: _corSituacao(perfil.situacao),
-                      size: 12,
-                    ),
-                    label: Text(
-                      _textoSituacao(perfil.situacao),
-                    ),
+                ),
+
+                if (localizacao.isNotEmpty) ...[
+                  const SizedBox(height: 15),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        color: Color(0xCCFFFFFF),
+                        size: 19,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          localizacao,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(
+          const SizedBox(height: 22),
+          const Text(
             'Informações profissionais',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textPrimary,
+            ),
           ),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _informacao(
-                    icone: Icons.location_on_outlined,
-                    titulo: 'Localização',
-                    valor: localizacao.isEmpty ? 'Não informado' : localizacao,
+
+          const SizedBox(height: 10),
+
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              children: [
+                _informacao(
+                  icone: Icons.location_on_outlined,
+                  titulo: 'Localização',
+                  valor: localizacao.isEmpty
+                      ? 'Não informado'
+                      : localizacao,
+                ),
+                const Divider(color: AppTheme.border, height: 1),
+                _informacao(
+                  icone: Icons.phone_outlined,
+                  titulo: 'WhatsApp',
+                  valor: perfil.whatsappE164 ?? 'Não informado',
+                ),
+                const Divider(color: AppTheme.border, height: 1),
+                _informacao(
+                  icone: Icons.description_outlined,
+                  titulo: 'Descrição',
+                  valor: perfil.descricao?.isNotEmpty == true
+                      ? perfil.descricao!
+                      : 'Nenhuma descrição cadastrada.',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'Minhas especialidades',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: perfil.categorias.isEmpty
+                ? const Text(
+                    'Nenhuma especialidade cadastrada.',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13,
+                    ),
+                  )
+                : Wrap(
+                    spacing: 9,
+                    runSpacing: 9,
+                    children: perfil.categorias.map((categoria) {
+                      return Chip(
+                        avatar: const Icon(
+                          Icons.handyman_outlined,
+                          size: 17,
+                          color: AppTheme.teal,
+                        ),
+                        label: Text(
+                          categoria.nome,
+                          style: const TextStyle(
+                            color: AppTheme.primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12,
+                          ),
+                        ),
+                        backgroundColor: AppTheme.background,
+                        side: const BorderSide(color: AppTheme.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      );
+                    }).toList(),
                   ),
-                  const Divider(),
-                  _informacao(
-                    icone: Icons.phone_outlined,
-                    titulo: 'WhatsApp',
-                    valor: perfil.whatsappE164 ?? 'Não informado',
-                  ),
-                  const Divider(),
-                  _informacao(
-                    icone: Icons.description_outlined,
-                    titulo: 'Descrição',
-                    valor: perfil.descricao?.isNotEmpty == true
-                        ? perfil.descricao!
-                        : 'Nenhuma descrição cadastrada.',
-                  ),
-                ],
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                foregroundColor: AppTheme.primary,
+                side: const BorderSide(color: AppTheme.border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: _carregando ? null : _carregarPerfil,
+              icon: const Icon(Icons.sync),
+              label: const Text(
+                'Sincronizar com o servidor',
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Minhas especialidades',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: 10),
-          if (perfil.categorias.isEmpty)
-            const Text('Nenhuma especialidade cadastrada.')
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: perfil.categorias.map((categoria) {
-                return Chip(
-                  avatar: const Icon(
-                    Icons.handyman_outlined,
-                    size: 17,
-                  ),
-                  label: Text(categoria.nome),
-                );
-              }).toList(),
-            ),
-          const SizedBox(height: 24),
-          OutlinedButton.icon(
-            onPressed: _carregarPerfil,
-            icon: const Icon(Icons.sync),
-            label: const Text('Sincronizar com o servidor'),
           ),
         ],
       ),

@@ -1,0 +1,71 @@
+# ==========================================
+# SISTEMA OPERACIONAL
+# ==========================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==========================================
+# IDE E EDITORES
+# ==========================================
+.idea/
+*.iml
+.history/
+
+# ==========================================
+# SEGREDOS E CONFIGURAÇÕES LOCAIS
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/application-local.properties
+/mobile/android/key.properties
+*.jks
+*.keystore
+
+# ==========================================
+# JAVA / SPRING BOOT / MAVEN
+# ==========================================
+**/target/
+*.class
+*.log
+*.hprof
+hs_err_pid*
+replay_pid*
+
+# Uploads gerados durante a execução
+/backend/uploads/
+
+# ==========================================
+# FLUTTER / DART
+# ==========================================
+/mobile/.dart_tool/
+/mobile/.packages
+/mobile/.flutter-plugins
+/mobile/.flutter-plugins-dependencies
+/mobile/.pub-cache/
+/mobile/build/
+
+/mobile/android/.gradle/
+/mobile/android/local.properties
+/mobile/android/app/.cxx/
+/mobile/android/app/build/
+/mobile/android/captures/
+
+/mobile/ios/Flutter/.last_build_id
+
+# ==========================================
+# REACT / VITE / NODE
+# ==========================================
+/admin-web/node_modules/
+/admin-web/dist/
+/admin-web/.vite/
+/admin-web/coverage/
+
+# ==========================================
+# ARQUIVOS TEMPORÁRIOS
+# ==========================================
+*.tmp
+*.swp
+*.bak
