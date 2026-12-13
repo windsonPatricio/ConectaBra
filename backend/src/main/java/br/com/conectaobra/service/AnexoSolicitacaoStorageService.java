@@ -1,33 +1,25 @@
+
 package br.com.conectaobra.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.UUID;
 
 @Service
 public class AnexoSolicitacaoStorageService {
 
-    private static final long TAMANHO_MAXIMO =
-            5L * 1024 * 1024;
+    private static final String BUCKET = "anexos-solicitacoes";
+    private static final long TAMANHO_MAXIMO = 5L * 1024 * 1024;
 
-    private final Path diretorio;
+    private final SupabaseStorageService storage;
 
     public AnexoSolicitacaoStorageService(
-            @Value("${app.upload.solicitacoes.diretorio}")
-            String diretorio) {
-
-        this.diretorio = Paths.get(diretorio)
-                .toAbsolutePath()
-                .normalize();
+            SupabaseStorageService storage) {
+        this.storage = storage;
     }
 
     public ArquivoArmazenado salvar(MultipartFile arquivo) {
@@ -48,66 +40,39 @@ public class AnexoSolicitacaoStorageService {
 
         try {
             byte[] conteudo = arquivo.getBytes();
-
             String extensao = identificarFormato(conteudo);
 
-            String nomeArquivo =
-                    UUID.randomUUID() + "." + extensao;
+            String nomeArquivo = UUID.randomUUID()
+                    + "." + extensao;
 
-            Files.createDirectories(diretorio);
+            String mime = obterMime(extensao);
 
-            Path destino = diretorio.resolve(nomeArquivo)
-                    .normalize();
-
-            if (!destino.startsWith(diretorio)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Caminho de arquivo inválido."
-                );
-            }
-
-            Files.write(
-                    destino,
+            storage.salvar(
+                    BUCKET,
+                    nomeArquivo,
                     conteudo,
-                    StandardOpenOption.CREATE_NEW,
-                    StandardOpenOption.WRITE
+                    mime
             );
 
             return new ArquivoArmazenado(
                     nomeArquivo,
-                    obterMime(extensao)
+                    mime
             );
 
         } catch (IOException e) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Não foi possível armazenar o anexo."
+                    "Não foi possível processar o anexo.",
+                    e
             );
         }
     }
 
-    public Path localizar(String nomeArquivo) {
+    public byte[] ler(String nomeArquivo) {
 
         validarNomeArquivo(nomeArquivo);
 
-        Path arquivo = diretorio.resolve(nomeArquivo)
-                .normalize();
-
-        if (!arquivo.startsWith(diretorio)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Caminho de arquivo inválido."
-            );
-        }
-
-        if (!Files.isRegularFile(arquivo)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Arquivo não encontrado."
-            );
-        }
-
-        return arquivo;
+        return storage.ler(BUCKET, nomeArquivo);
     }
 
     public void excluir(String nomeArquivo) {
@@ -118,21 +83,7 @@ public class AnexoSolicitacaoStorageService {
 
         validarNomeArquivo(nomeArquivo);
 
-        Path arquivo = diretorio.resolve(nomeArquivo)
-                .normalize();
-
-        if (!arquivo.startsWith(diretorio)) {
-            return;
-        }
-
-        try {
-            Files.deleteIfExists(arquivo);
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Não foi possível excluir o anexo.",
-                    e
-            );
-        }
+        storage.excluir(BUCKET, nomeArquivo);
     }
 
     private void validarNomeArquivo(String nomeArquivo) {
@@ -151,7 +102,6 @@ public class AnexoSolicitacaoStorageService {
     }
 
     private String obterMime(String extensao) {
-
         return switch (extensao) {
             case "jpg" -> "image/jpeg";
             case "png" -> "image/png";
@@ -164,7 +114,6 @@ public class AnexoSolicitacaoStorageService {
 
     private String identificarFormato(byte[] bytes) {
 
-        // JPEG
         if (bytes.length >= 3
                 && (bytes[0] & 0xFF) == 0xFF
                 && (bytes[1] & 0xFF) == 0xD8
@@ -172,7 +121,6 @@ public class AnexoSolicitacaoStorageService {
             return "jpg";
         }
 
-        // PNG
         if (bytes.length >= 8
                 && (bytes[0] & 0xFF) == 0x89
                 && bytes[1] == 0x50
@@ -185,7 +133,6 @@ public class AnexoSolicitacaoStorageService {
             return "png";
         }
 
-        // WEBP
         if (bytes.length >= 12
                 && bytes[0] == 'R'
                 && bytes[1] == 'I'
@@ -202,21 +149,6 @@ public class AnexoSolicitacaoStorageService {
                 HttpStatus.BAD_REQUEST,
                 "Formato inválido. Envie JPEG, PNG ou WEBP."
         );
-    }
-
-    public byte[] ler(String nomeArquivo) {
-
-    Path arquivo = localizar(nomeArquivo);
-
-    try {
-        return Files.readAllBytes(arquivo);
-
-    } catch (IOException e) {
-        throw new ResponseStatusException(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "Não foi possível ler o anexo."
-        );
-    }
     }
 
     public record ArquivoArmazenado(

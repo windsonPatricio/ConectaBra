@@ -1,36 +1,24 @@
+
 package br.com.conectaobra.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.UUID;
 
 @Service
 public class FotoPerfilStorageService {
 
-    private static final long TAMANHO_MAXIMO =
-            5L * 1024 * 1024;
+    private static final String BUCKET = "fotos-perfil";
+    private static final long TAMANHO_MAXIMO = 5L * 1024 * 1024;
 
-    private final Path diretorio;
-    private final String urlPublica;
+    private final SupabaseStorageService storage;
 
-    public FotoPerfilStorageService(
-            @Value("${app.upload.diretorio}") String diretorio,
-            @Value("${app.upload.url-publica}") String urlPublica) {
-
-        this.diretorio = Paths.get(diretorio)
-                .toAbsolutePath()
-                .normalize();
-
-        this.urlPublica = urlPublica.replaceAll("/+$", "");
+    public FotoPerfilStorageService(SupabaseStorageService storage) {
+        this.storage = storage;
     }
 
     public String salvar(MultipartFile arquivo) {
@@ -51,37 +39,25 @@ public class FotoPerfilStorageService {
 
         try {
             byte[] conteudo = arquivo.getBytes();
-
             String extensao = identificarFormato(conteudo);
 
-            String nomeArquivo =
-                    UUID.randomUUID() + "." + extensao;
+            String nomeArquivo = UUID.randomUUID()
+                    + "." + extensao;
 
-            Files.createDirectories(diretorio);
-
-            Path destino = diretorio.resolve(nomeArquivo)
-                    .normalize();
-
-            if (!destino.startsWith(diretorio)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Caminho de arquivo inválido."
-                );
-            }
-
-            Files.write(
-                    destino,
+            storage.salvar(
+                    BUCKET,
+                    nomeArquivo,
                     conteudo,
-                    StandardOpenOption.CREATE_NEW,
-                    StandardOpenOption.WRITE
+                    obterMime(extensao)
             );
 
-            return urlPublica + "/" + nomeArquivo;
+            return storage.urlPublica(BUCKET, nomeArquivo);
 
         } catch (IOException e) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Não foi possível armazenar a foto."
+                    "Não foi possível processar a foto.",
+                    e
             );
         }
     }
@@ -92,7 +68,7 @@ public class FotoPerfilStorageService {
             return;
         }
 
-        String prefixo = urlPublica + "/";
+        String prefixo = storage.urlPublica(BUCKET, "");
 
         if (!url.startsWith(prefixo)) {
             return;
@@ -105,24 +81,22 @@ public class FotoPerfilStorageService {
             return;
         }
 
-        Path arquivo = diretorio.resolve(nomeArquivo).normalize();
+        storage.excluir(BUCKET, nomeArquivo);
+    }
 
-        if (!arquivo.startsWith(diretorio)) {
-            return;
-        }
-
-        try {
-            Files.deleteIfExists(arquivo);
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Não foi possível excluir a foto anterior.", e
+    private String obterMime(String extensao) {
+        return switch (extensao) {
+            case "jpg" -> "image/jpeg";
+            case "png" -> "image/png";
+            case "webp" -> "image/webp";
+            default -> throw new IllegalArgumentException(
+                    "Formato não suportado."
             );
-        }
+        };
     }
 
     private String identificarFormato(byte[] bytes) {
 
-        // JPEG
         if (bytes.length >= 3
                 && (bytes[0] & 0xFF) == 0xFF
                 && (bytes[1] & 0xFF) == 0xD8
@@ -130,7 +104,6 @@ public class FotoPerfilStorageService {
             return "jpg";
         }
 
-        // PNG
         if (bytes.length >= 8
                 && (bytes[0] & 0xFF) == 0x89
                 && bytes[1] == 0x50
@@ -143,7 +116,6 @@ public class FotoPerfilStorageService {
             return "png";
         }
 
-        // WEBP
         if (bytes.length >= 12
                 && bytes[0] == 'R'
                 && bytes[1] == 'I'

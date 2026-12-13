@@ -89,13 +89,7 @@ public class SecurityConfig {
                     "/api/categorias"
                 ).permitAll()
 
-                // Visualização pública das fotos de perfil
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/uploads/perfis/**"
-                ).permitAll()
-
-                // Busca pública de profissionais
+                 // Busca pública de profissionais
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/profissionais",

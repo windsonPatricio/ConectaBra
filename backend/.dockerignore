@@ -1,0 +1,6 @@
+target/
+uploads/
+*.log
+*.hprof
+.git/
+.idea/
