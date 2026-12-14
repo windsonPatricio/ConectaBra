@@ -137,7 +137,8 @@ public CorsConfigurationSource corsConfigurationSource() {
     configuration.setAllowedOrigins(
         List.of(
             "http://localhost:7357",
-            "http://localhost:5173"
+            "http://localhost:5173",
+            "https://conectaobra-admin.vercel.app"
         )
     );
 
