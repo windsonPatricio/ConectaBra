@@ -76,11 +76,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
-                // Endpoints públicos de saúde
+                /// Endpoints públicos de saúde
                 .requestMatchers(
                     HttpMethod.GET,
                     "/api/health",
-                    "/actuator/health"
+                    "/actuator/health",
+                    "/actuator/health/**"
                 ).permitAll()
 
                 // Consulta pública de categorias
