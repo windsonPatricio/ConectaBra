@@ -65,6 +65,9 @@ export default function ProfissionaisPage({
   const [profissionalSuspensao, setProfissionalSuspensao] =
     useState<ProfissionalPendente | null>(null);
   const [motivoSuspensao, setMotivoSuspensao] = useState("");
+  const [profissionalReativacao, setProfissionalReativacao] =
+    useState<ProfissionalPendente | null>(null);
+  const [motivoReativacao, setMotivoReativacao] = useState("");
   const [erroAcao, setErroAcao] = useState("");
   const [mensagemSucesso, setMensagemSucesso] = useState("");
 
@@ -144,6 +147,53 @@ export default function ProfissionaisPage({
         error instanceof Error
           ? error.message
           : "Não foi possível aprovar o profissional."
+      );
+    } finally {
+      setProcessandoId(null);
+    }
+  }
+
+  async function confirmarReativacao() {
+    if (!profissionalReativacao) return;
+
+    const motivo = motivoReativacao.trim();
+
+    if (!motivo) {
+      setErroAcao("Informe a justificativa da reativação.");
+      return;
+    }
+
+    setProcessandoId(profissionalReativacao.id);
+    setErroAcao("");
+    setMensagemSucesso("");
+
+    try {
+      await alterarSituacaoProfissional(
+        token,
+        profissionalReativacao.id,
+        "ATIVO",
+        motivo
+      );
+
+      setProfissionais((atuais) =>
+        atuais.map((item) =>
+          item.id === profissionalReativacao.id
+            ? { ...item, situacao: "ATIVO" }
+            : item
+        )
+      );
+
+      setMensagemSucesso(
+        `${profissionalReativacao.nome} foi reativado com sucesso!`
+      );
+
+      setProfissionalReativacao(null);
+      setMotivoReativacao("");
+    } catch (error) {
+      setErroAcao(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível reativar o profissional."
       );
     } finally {
       setProcessandoId(null);
@@ -421,30 +471,46 @@ export default function ProfissionaisPage({
 
                   <div className="profissional-acoes">
                     {profissional.situacao === "PENDENTE" && (
-                      <>
-                        <button
-                          className="btn-aprovar"
-                          type="button"
-                          disabled={processandoId !== null}
-                          onClick={() => void aprovarProfissional(profissional)}
-                        >
-                          {processandoId === profissional.id
-                            ? "Processando..."
-                            : "✓ Aprovar cadastro"}
-                        </button>
-                        <button
-                          className="btn-suspender"
-                          type="button"
-                          disabled={processandoId !== null}
-                          onClick={() => {
-                            setProfissionalSuspensao(profissional);
-                            setMotivoSuspensao("");
-                            setErroAcao("");
-                          }}
-                        >
-                          Suspender
-                        </button>
-                      </>
+                      <button
+                        className="btn-aprovar"
+                        type="button"
+                        disabled={processandoId !== null}
+                        onClick={() => void aprovarProfissional(profissional)}
+                      >
+                        {processandoId === profissional.id
+                          ? "Processando..."
+                          : "✓ Aprovar cadastro"}
+                      </button>
+                    )}
+
+                    {profissional.situacao !== "SUSPENSO" && (
+                      <button
+                        className="btn-suspender"
+                        type="button"
+                        disabled={processandoId !== null}
+                        onClick={() => {
+                          setProfissionalSuspensao(profissional);
+                          setMotivoSuspensao("");
+                          setErroAcao("");
+                        }}
+                      >
+                        Suspender
+                      </button>
+                    )}
+
+                    {profissional.situacao === "SUSPENSO" && (
+                      <button
+                        className="btn-aprovar"
+                        type="button"
+                        disabled={processandoId !== null}
+                        onClick={() => {
+                          setProfissionalReativacao(profissional);
+                          setMotivoReativacao("");
+                          setErroAcao("");
+                        }}
+                      >
+                        ↻ Reativar profissional
+                      </button>
                     )}
                     <button
                       className="btn-historico"
@@ -504,6 +570,68 @@ export default function ProfissionaisPage({
                     onClick={() => void confirmarSuspensao()}
                   >
                     {processandoId ? "Processando..." : "Confirmar suspensão"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {profissionalReativacao && (
+            <div className="modal-overlay">
+              <div
+                className="modal-conteudo"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="titulo-reativacao"
+              >
+                <h2 id="titulo-reativacao">Reativar profissional</h2>
+
+                <p>
+                  Você está reativando o cadastro de{" "}
+                  <strong>{profissionalReativacao.nome}</strong>.
+                </p>
+
+                <label htmlFor="motivo-reativacao">
+                  Justificativa da reativação
+                </label>
+
+                <textarea
+                  id="motivo-reativacao"
+                  value={motivoReativacao}
+                  onChange={(event) => setMotivoReativacao(event.target.value)}
+                  placeholder="Descreva a justificativa para reativar este profissional..."
+                  rows={4}
+                  disabled={processandoId !== null}
+                />
+
+                {erroAcao && (
+                  <div className="mensagem-erro" role="alert">
+                    {erroAcao}
+                  </div>
+                )}
+
+                <div className="modal-acoes">
+                  <button
+                    className="btn-secondary"
+                    type="button"
+                    onClick={() => {
+                      setProfissionalReativacao(null);
+                      setMotivoReativacao("");
+                      setErroAcao("");
+                    }}
+                    disabled={processandoId !== null}
+                  >
+                    Cancelar
+                  </button>
+
+                  <button
+                    className="btn-aprovar"
+                    type="button"
+                    disabled={processandoId !== null}
+                    onClick={() => void confirmarReativacao()}
+                  >
+                    {processandoId === profissionalReativacao.id
+                      ? "Processando..."
+                      : "Confirmar reativação"}
                   </button>
                 </div>
               </div>
